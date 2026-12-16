@@ -23,12 +23,13 @@ deploy`, scope left as `whekau`. Copy it: it is shown once.
 ## 3. The secrets
 
 At https://github.com/strandkip/whekau/settings/secrets/actions, on
-the **Secrets** tab, add three repository secrets:
+the **Secrets** tab, add two repository secrets. (The review's
+`LUMO_API_KEY` is an organisation secret, which public repositories
+get without doing anything.)
 
 - `CLOUDFLARE_API_TOKEN`: the token from step 2.
 - `CLOUDFLARE_ACCOUNT_ID`: the 32 hexadecimal digits after
   `dash.cloudflare.com/` in the address bar.
-- `LUMO_API_KEY`, for the review, as in the other repositories.
 
 ## 4. Merge, and watch it deploy
 
