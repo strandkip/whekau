@@ -36,7 +36,8 @@ function post(body: unknown, headers: Record<string, string> = {}) {
 	return new Request("https://whekau.test/mcp", { method: "POST",
 	    headers: { "content-type": "application/json",
 	    "cf-connecting-ip": "192.0.2.1", ...headers },
-	    body: typeof body === "string" ? body : JSON.stringify(body) });
+	    body: typeof body === "string" || body instanceof Uint8Array ?
+	    body : JSON.stringify(body) });
 }
 
 function limiter(allow: number) {
@@ -88,6 +89,27 @@ test("methods, paths, types and sizes", async () => {
 	    .status, 415);
 	assert.equal((await go(post("{"))).status, 400);
 	assert.equal((await go(post("x".repeat(MAX_BODY + 1)))).status, 413);
+	// Bytes, not characters: two bytes each in UTF-8.
+	assert.equal((await go(post("\u00e9".repeat(MAX_BODY / 2 + 1))))
+	    .status, 413);
+	// A chunked body, with no content-length to check first.
+	const chunk = new Uint8Array(64 * 1024).fill(0x20);
+	let sent = 0;
+	const stream = new ReadableStream<Uint8Array>({
+		pull(c) {
+			if (sent > MAX_BODY)
+				c.close();
+			else {
+				sent += chunk.byteLength;
+				c.enqueue(chunk);
+			}
+		},
+	});
+	assert.equal((await go(new Request("https://whekau.test/mcp", {
+	    method: "POST", headers: { "content-type": "application/json" },
+	    body: stream, duplex: "half" } as RequestInit))).status, 413);
+	assert.equal((await go(post(new Uint8Array([0x22, 0xff, 0x22]))))
+	    .status, 400);
 	assert.equal((await go(post({ jsonrpc: "2.0",
 	    method: "notifications/initialized" }))).status, 202);
 });

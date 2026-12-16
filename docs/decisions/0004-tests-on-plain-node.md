@@ -31,3 +31,8 @@ copied into the repository. It was checked against the real services
 by hand on 16 December 2026: every tool, run from Node.js against
 Datatracker, the archive, the RFC Editor, bib.ietf.org and
 author-tools, and idnits3 under `wrangler dev`.
+
+CI runs the tests on Linux only: GitHub has no hosted OpenBSD runners.
+OpenBSD is tested by hand, in the maintainer's OpenBSD test machine,
+before a release and after any change to how `make test` runs the
+tests, as for tui and dnssec-bind9-jwk.

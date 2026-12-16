@@ -126,19 +126,22 @@ export async function handleRequest(req: Request, env: Env,
 	const len = Number(req.headers.get("content-length") ?? "0");
 	if (len > MAX_BODY)
 		return rpcError(413, -32600, "request too large");
-	const text = await req.text();
-	if (text.length > MAX_BODY)
+	const bytes = await readCapped(req, MAX_BODY);
+	if (bytes === null)
 		return rpcError(413, -32600, "request too large");
 	let body: unknown;
 	try {
-		body = JSON.parse(text);
+		body = JSON.parse(new TextDecoder("utf-8",
+		    { fatal: true, ignoreBOM: false }).decode(bytes));
 	} catch {
 		return rpcError(400, -32700, "parse error");
 	}
 
 	const lim = limits instanceof ConfigError ? null : limits;
 	const take = async (n: number): Promise<boolean> => {
-		if (env.BUDGET === undefined || lim === null)
+		if (lim === null)
+			return false;
+		if (env.BUDGET === undefined)
 			return true;
 		return env.BUDGET.get(env.BUDGET.idFromName("global"))
 		    .take(n, lim.fetchesPerHour);
@@ -174,4 +177,35 @@ export async function handleRequest(req: Request, env: Env,
 	if (out === null)
 		return new Response(null, { status: 202 });
 	return json(out);
+}
+
+/*
+ * Reads a request's body, counting bytes as they arrive, and gives up
+ * past max: a chunked body has no content-length to check first.
+ */
+async function readCapped(req: Request, max: number):
+    Promise<Uint8Array | null> {
+	if (req.body === null)
+		return new Uint8Array(0);
+	const parts: Uint8Array[] = [];
+	let total = 0;
+	const reader = req.body.getReader();
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done)
+			break;
+		total += value.byteLength;
+		if (total > max) {
+			await reader.cancel();
+			return null;
+		}
+		parts.push(value);
+	}
+	const out = new Uint8Array(total);
+	let at = 0;
+	for (const p of parts) {
+		out.set(p, at);
+		at += p.byteLength;
+	}
+	return out;
 }
