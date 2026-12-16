@@ -1,0 +1,385 @@
+/*
+ * Copyright (c) 2026 Joe Abley
+ *
+ * Permission to use, copy, modify, and distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ *
+ * Where any part of this software is not protected by copyright, the
+ * author claims no rights in it, and anyone may use, copy, modify and
+ * distribute it for any purpose without restriction. The disclaimer
+ * above applies to it too.
+ */
+
+/*
+ * The MCP server: JSON-RPC 2.0 over the Streamable HTTP transport,
+ * stateless, answering every POST with a single JSON body. No sessions,
+ * no server-sent events, no state kept between requests. The shape is
+ * korimako's.
+ */
+
+import { ConfigError } from "./config.ts";
+import { DiffTooBig } from "./diff.ts";
+import type { Limits } from "./limits.ts";
+import { InputError } from "./names.ts";
+import { type Engine, MODES, nits } from "./nits.ts";
+import { type Args, type Ctx, bibxml, diff, doc, groupTool,
+    history } from "./tools.ts";
+import { type Upstream, UpstreamError } from "./upstream.ts";
+
+export const VERSION = "0.1.0";
+
+export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26",
+    "2024-11-05"];
+
+const INSTRUCTIONS = "whēkau reads the IETF's documents for you: drafts " +
+    "at any revision and RFCs (ietf_doc), what changed between two " +
+    "revisions (ietf_diff), a document's revisions, states and events " +
+    "(ietf_history), a working group's people and documents " +
+    "(ietf_group), bibxml for the references a kramdown-rfc or xml2rfc " +
+    "build needs (ietf_bibxml), and idnits, run here, on a draft in the " +
+    "archive or one you pass in (ietf_nits). Long documents come back a " +
+    "piece at a time: ask again with the offset each answer gives.";
+
+const page = {
+	offset: { type: "integer", description: "Where to start, in " +
+	    "characters, for documents longer than one answer. Default 0; " +
+	    "each answer says where the next part starts." },
+	length: { type: "integer", description: "How many characters to " +
+	    "return. Default 40,000." },
+};
+
+const readOnly = (title: string) => ({
+	title,
+	readOnlyHint: true,
+	destructiveHint: false,
+	idempotentHint: true,
+	openWorldHint: true,
+});
+
+export const TOOLS = [
+	{
+		name: "ietf_doc",
+		title: "IETF document",
+		description: "Fetch an Internet-Draft at a given revision, or " +
+		    "an RFC, as text or as its XML source, from the IETF's " +
+		    "archive. Without a revision, the latest. Can return one " +
+		    "section by number.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				name: { type: "string", description: "A draft, " +
+				    "draft-ietf-regext-foo or draft-ietf-regext-" +
+				    "foo-07, or an RFC, rfc9110." },
+				rev: { type: "string", description: "The " +
+				    "draft's revision, two digits, if not in name." },
+				format: { type: "string", enum: ["text", "xml"],
+				    description: "text (default), or xml for the " +
+				    "source, which drafts submitted as text lack." },
+				section: { type: "string", description: "One " +
+				    "section of the text, such as 4.2 or A.1." },
+				unpaginate: { type: "boolean", description: "Take " +
+				    "out page breaks, headers and footers. Default " +
+				    "false." },
+				...page,
+			},
+			required: ["name"],
+			additionalProperties: false,
+		},
+		annotations: readOnly("IETF document"),
+	},
+	{
+		name: "ietf_diff",
+		title: "Diff two revisions",
+		description: "What changed between two revisions of a draft, " +
+		    "or between its last revision and the RFC it became. " +
+		    "unified (default) is a unified diff made here, with page " +
+		    "breaks taken out first; abdiff (old and new paragraphs) " +
+		    "and wdiff (words, as [-old-]{+new+}) come from the " +
+		    "IETF's iddiff at author-tools.ietf.org. With no from, " +
+		    "compares a revision with the one before it.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				name: { type: "string", description: "The draft, " +
+				    "with or without a revision." },
+				from: { type: "string", description: "The older " +
+				    "revision, two digits." },
+				to: { type: "string", description: "The newer " +
+				    "revision, two digits, or rfc for the RFC the " +
+				    "draft became. Default: the revision in name, " +
+				    "or the latest." },
+				style: { type: "string",
+				    enum: ["unified", "abdiff", "wdiff"] },
+				context: { type: "integer", description: "Lines " +
+				    "of context in a unified diff. Default 3." },
+				...page,
+			},
+			required: ["name"],
+			additionalProperties: false,
+		},
+		annotations: readOnly("Diff two revisions"),
+	},
+	{
+		name: "ietf_history",
+		title: "Document history",
+		description: "A draft's or RFC's state, stream, group, status, " +
+		    "authors, AD and shepherd, every revision with its date " +
+		    "(back through the drafts it replaced, and on to the RFC), " +
+		    "and its Datatracker events, newest first: state changes, " +
+		    "last calls, ballots, reviews.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				name: { type: "string", description: "A draft or " +
+				    "an RFC." },
+				limit: { type: "integer", description: "Events to " +
+				    "list, 0 to 200. Default 30." },
+			},
+			required: ["name"],
+			additionalProperties: false,
+		},
+		annotations: readOnly("Document history"),
+	},
+	{
+		name: "ietf_group",
+		title: "Working group",
+		description: "A working group, research group, area or other " +
+		    "IETF group by acronym: its name, state, area, chairs and " +
+		    "other roles, list, charter, and its documents with each " +
+		    "one's revision, date and IESG and stream states.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				acronym: { type: "string", description: "Such " +
+				    "as regext or dnsop." },
+				documents: { type: "string", enum: ["active", "rfc",
+				    "replaced", "expired", "none"], description:
+				    "Which documents to list. Default active " +
+				    "drafts." },
+			},
+			required: ["acronym"],
+			additionalProperties: false,
+		},
+		annotations: readOnly("Working group"),
+	},
+	{
+		name: "ietf_bibxml",
+		title: "bibxml references",
+		description: "Resolve reference anchors to bibxml, as " +
+		    "kramdown-rfc does for a build: RFC9110, BCP14, STD70, " +
+		    "I-D.ietf-regext-foo (latest) or I-D.draft-ietf-regext-" +
+		    "foo-03 (pinned), W3C.…, 3GPP.…, IEEE.…, DOI.…, IANA.…. " +
+		    "Or pass a whole document, kramdown-rfc or XML, to resolve " +
+		    "everything it cites and see what does not resolve.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				anchors: { type: "array", items: { type: "string" },
+				    description: "Anchors, as the document cites " +
+				    "them." },
+				document: { type: "string", description: "A " +
+				    "kramdown-rfc or xml2rfc document, instead of " +
+				    "anchors." },
+			},
+			additionalProperties: false,
+		},
+		annotations: readOnly("bibxml references"),
+	},
+	{
+		name: "ietf_nits",
+		title: "idnits",
+		description: "Check a draft with idnits3, the IETF's nits " +
+		    "checker, run here: a draft in the archive by name (its " +
+		    "XML where there is XML), or a document passed in, XML or " +
+		    "text. Lists each finding with its severity, place and " +
+		    "reference. engine idnits2 asks author-tools for the " +
+		    "older checker's report instead, for drafts in the " +
+		    "archive.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				name: { type: "string", description: "A draft in " +
+				    "the archive, with or without a revision." },
+				rev: { type: "string" },
+				document: { type: "string", description: "The " +
+				    "draft itself, XML or text, at most 1 MB, " +
+				    "instead of name." },
+				filename: { type: "string", description: "For a " +
+				    "document passed in: draft-name-NN.xml or " +
+				    ".txt, which some checks read." },
+				mode: { type: "string", enum: [...MODES],
+				    description: "normal (default) before " +
+				    "publication; submission as Datatracker " +
+				    "checks an upload; forgive-checklist as the " +
+				    "RFC Editor converts an approved draft." },
+				offline: { type: "boolean", description: "Skip " +
+				    "the lookups of the draft and its references " +
+				    "at Datatracker and the RFC Editor, and the " +
+				    "checks that need them. Default false." },
+				year: { type: "integer", description: "The year " +
+				    "expected in the copyright line." },
+				engine: { type: "string", enum: ["idnits3",
+				    "idnits2"] },
+			},
+			additionalProperties: false,
+		},
+		annotations: readOnly("idnits"),
+	},
+];
+
+/* What a tools/call needs from the Worker. */
+export interface CallContext {
+	/* A fresh Upstream for each call, so budgets are per call. */
+	upstream: () => Upstream;
+	limits: Limits | ConfigError;
+	engine: Engine | null;
+	/* Return an error message if this tool may not run now. */
+	admit?: (tool: string) => Promise<string | null>;
+}
+
+type Id = string | number | null;
+
+function error(id: Id, code: number, message: string) {
+	return { jsonrpc: "2.0", id, error: { code, message } };
+}
+
+function result(id: Id, r: unknown) {
+	return { jsonrpc: "2.0", id, result: r };
+}
+
+function isObject(v: unknown): v is { [k: string]: unknown } {
+	return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function toolError(message: string) {
+	return { content: [{ type: "text", text: message }], isError: true };
+}
+
+class RpcError extends Error {
+	readonly code: number;
+	constructor(code: number, message: string) {
+		super(message);
+		this.code = code;
+	}
+}
+
+const RUN: { [name: string]: (ctx: Ctx, a: Args, e: Engine | null) =>
+    Promise<string> } = {
+	ietf_doc: (c, a) => doc(c, a),
+	ietf_diff: (c, a) => diff(c, a),
+	ietf_history: (c, a) => history(c, a),
+	ietf_group: (c, a) => groupTool(c, a),
+	ietf_bibxml: (c, a) => bibxml(c, a),
+	ietf_nits: (c, a, e) => nits(c, a, e),
+};
+
+async function callTool(params: unknown, cc: CallContext) {
+	if (!isObject(params) || typeof params.name !== "string")
+		throw new RpcError(-32602, "tools/call needs a tool name");
+	const tool = TOOLS.find((x) => x.name === params.name);
+	if (tool === undefined)
+		throw new RpcError(-32602, `unknown tool ${params.name}`);
+	const args = params.arguments ?? {};
+	if (!isObject(args))
+		throw new RpcError(-32602, "arguments must be an object");
+	const known = Object.keys(tool.inputSchema.properties);
+	for (const k of Object.keys(args))
+		if (!known.includes(k))
+			return toolError(`unknown argument ${k}`);
+	for (const k of (tool.inputSchema as { required?: string[] }).required ?? [])
+		if (args[k] === undefined)
+			return toolError(`${k} is needed`);
+	if (cc.limits instanceof ConfigError)
+		return toolError("whēkau's configuration is broken, so it is " +
+		    "not running tools until its maintainer fixes it: " +
+		    cc.limits.message);
+	if (cc.admit !== undefined) {
+		const refused = await cc.admit(tool.name);
+		if (refused !== null)
+			return toolError(refused);
+	}
+	try {
+		const text = await RUN[tool.name]({ up: cc.upstream(),
+		    limits: cc.limits }, args, cc.engine);
+		return { content: [{ type: "text", text }], isError: false };
+	} catch (e) {
+		if (e instanceof InputError || e instanceof UpstreamError ||
+		    e instanceof DiffTooBig)
+			return toolError(e.message);
+		throw e;
+	}
+}
+
+async function one(m: unknown, cc: CallContext): Promise<unknown | null> {
+	if (!isObject(m) || m.jsonrpc !== "2.0")
+		return error(null, -32600, "not a JSON-RPC 2.0 message");
+	if (typeof m.method !== "string")
+		return null;
+	if (!("id" in m))
+		return null;
+	const id = (m.id ?? null) as Id;
+	try {
+		switch (m.method) {
+		case "initialize": {
+			const p = isObject(m.params) ? m.params : {};
+			const asked = typeof p.protocolVersion === "string" ?
+			    p.protocolVersion : "";
+			const v = PROTOCOL_VERSIONS.includes(asked) ? asked :
+			    PROTOCOL_VERSIONS[0];
+			return result(id, {
+				protocolVersion: v,
+				capabilities: { tools: { listChanged: false } },
+				serverInfo: { name: "whekau", title: "whēkau",
+				    version: VERSION },
+				instructions: INSTRUCTIONS,
+			});
+		}
+		case "ping":
+			return result(id, {});
+		case "tools/list":
+			return result(id, { tools: TOOLS });
+		case "tools/call":
+			return result(id, await callTool(m.params, cc));
+		case "resources/list":
+			return result(id, { resources: [] });
+		case "prompts/list":
+			return result(id, { prompts: [] });
+		default:
+			return error(id, -32601, `no such method ${m.method}`);
+		}
+	} catch (e) {
+		if (e instanceof RpcError)
+			return error(id, e.code, e.message);
+		return error(id, -32603, "internal error");
+	}
+}
+
+/*
+ * Handle one POSTed body: a single message or, for clients of the
+ * 2025-03-26 revision, a batch, run one at a time. Returns null when
+ * nothing needs to be sent back, which is HTTP 202.
+ */
+export async function handleRpc(body: unknown, cc: CallContext):
+    Promise<unknown | null> {
+	if (Array.isArray(body)) {
+		if (body.length === 0)
+			return error(null, -32600, "empty batch");
+		const out = [];
+		for (const m of body) {
+			const x = await one(m, cc);
+			if (x !== null)
+				out.push(x);
+		}
+		return out.length ? out : null;
+	}
+	return one(body, cc);
+}

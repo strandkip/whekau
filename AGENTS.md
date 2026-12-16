@@ -1,0 +1,87 @@
+# whekau: context for agents
+
+Read the [Strandkip conventions](https://github.com/strandkip/conventions)
+first. This file covers what is specific to whēkau. The design is in
+[docs/decisions/0002-design.md](docs/decisions/0002-design.md); read it
+before changing behaviour.
+
+## What it is for
+
+A remote MCP server on Cloudflare Workers that reads the IETF's public
+sources for agents: drafts and RFCs, diffs, history, working groups,
+bibxml for kramdown-rfc, and idnits. The maintainer works in the IETF:
+get draft names, revisions, states and reference anchors exactly as
+Datatracker and kramdown-rfc have them.
+
+## Layout
+
+- `src/upstream.ts`: the one way out. The allowed hosts, redirects
+  among them, the cache, the per-call cap and the hourly budget.
+- `src/names.ts`: checking draft names, RFC numbers, revisions, group
+  acronyms, and bibxml anchors (kramdown-rfc's map).
+- `src/datatracker.ts`: reading Datatracker's `doc.json` and its
+  `/api/v1/` resources.
+- `src/text.ts`: pieces of a document, sections, taking out page
+  breaks. `src/diff.ts`: the unified diff, Myers' algorithm.
+- `src/tools.ts`: `ietf_doc`, `ietf_diff`, `ietf_history`,
+  `ietf_group`, `ietf_bibxml`. `src/nits.ts`: `ietf_nits` and the
+  idnits 2 engine; `src/idnits3.ts` is the only file that imports
+  idnits3, so the tests never load it.
+- `src/mcp.ts`: the MCP methods and tool definitions. `src/app.ts`:
+  HTTP, the limiters, the body limit. `src/page.ts`: the front page.
+- `src/limits.ts`: every limit, and `src/config.ts`: the
+  `WHEKAU_CONFIG` dashboard variable that can change some of them.
+- `src/counter.ts`: the Durable Object counting fetches an hour.
+- `test/world.ts`: a fake IETF. `test/idnits3.check.ts`: idnits3
+  itself, run by `make idnits`, not `make test`.
+
+## Rules learnt so far
+
+- Every fetch goes through `Upstream`, to the five IETF hosts alone.
+  Nothing a client sends becomes a host or a path of its own: names
+  are checked against patterns first. Keep it that way, so that
+  whēkau cannot be used as a proxy.
+- Link IETF text; never copy it into the repository. Test documents
+  are made up (`test/world.ts`).
+- Be a polite neighbour to the IETF: cache what does not change for a
+  week, metadata for five minutes, and count every fetch against the
+  hourly budget. The per-client limits are in `wrangler.jsonc` and
+  `src/limits.ts`, and a test holds them to agreeing; the rest are
+  configurable without a deploy (Joe, 16 December 2026).
+- Never send a browser's User-Agent or otherwise get around the IETF's
+  bot protection. The mail archive's search is closed to robots
+  (robots.txt and a Cloudflare challenge), which is why it was left
+  out (Joe, 16 December 2026).
+- `/NAME/NN/doc.json` on Datatracker returns the latest revision
+  whatever NN is; take revisions from `rev_history`, which also lists
+  replaced drafts and the RFC. The API refuses ordering documents or
+  events by time: sort locally, or order events by `-id`.
+- `ietf_bibxml` follows kramdown-rfc's `XML_RESOURCE_ORG_MAP`. BCP 14
+  is a `<referencegroup>`, not a `<reference>`.
+- idnits3 is a runtime dependency, on purpose (decision 0003), pinned
+  exactly; Dependabot proposes new releases. Run `make idnits` on
+  each, and check that its findings still map to severities in
+  `src/idnits3.ts`.
+- The tests run under plain Node.js with type stripping: erasable
+  TypeScript only (no enums, namespaces or parameter properties), and
+  imports name the `.ts` file.
+- Cloud sessions cannot reach the IETF from workerd under `wrangler
+  dev`; try network paths from Node with a proxy agent instead.
+
+## Build and test
+
+    make test      # Node.js 22.6 or later, nothing else
+    npm ci && make check
+
+When adding tests, break the code on purpose and check that they
+notice.
+
+## Review
+
+`.github/workflows/review.yml` has Lumo review each pull request once,
+when it is opened or marked ready, as strandkip/conventions decision
+0011 describes. Check each finding against the code and answer it by
+number before changing anything; add the label `review` to ask again.
+Once every finding is answered, add the label `answered`: Lumo then
+checks the answers against the code, once, and labels the pull
+request `consensus` or `no-consensus` (decision 0012).
