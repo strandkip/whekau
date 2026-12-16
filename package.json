@@ -1,0 +1,26 @@
+{
+  "name": "whekau",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A remote MCP server that reads the IETF's documents for agents, on Cloudflare Workers",
+  "license": "ISC",
+  "type": "module",
+  "scripts": {
+    "test": "make test",
+    "check": "make check",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@ietf-tools/idnits": "3.4.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261128.1",
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2",
+    "wrangler": "4.169.0"
+  },
+  "engines": {
+    "node": ">=22.6"
+  }
+}

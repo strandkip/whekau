@@ -1,0 +1,105 @@
+/*
+ * Copyright (c) 2026 Joe Abley
+ *
+ * Permission to use, copy, modify, and distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ *
+ * Where any part of this software is not protected by copyright, the
+ * author claims no rights in it, and anyone may use, copy, modify and
+ * distribute it for any purpose without restriction. The disclaimer
+ * above applies to it too.
+ */
+
+/*
+ * Everything a client sends is hostile, and so is everything the IETF
+ * sends back, as far as parsing goes. The functions that read either
+ * may throw InputError and nothing else, and must finish. Runs a few
+ * hundred cases in make test; make fuzz runs WHEKAU_FUZZ of them.
+ */
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { unified, wdiffText } from "../src/diff.ts";
+import { InputError, anchorUrl, checkAcronym, parseDoc } from
+    "../src/names.ts";
+import { citedAnchors, withAnchor } from "../src/tools.ts";
+import { section, unpaginate } from "../src/text.ts";
+import { BODY_00, draft } from "./world.ts";
+
+const N = Number(process.env.WHEKAU_FUZZ ?? "300");
+
+let seed = Number(process.env.WHEKAU_SEED ?? "12345");
+function rnd(): number {
+	seed = (seed * 1103515245 + 12345) % 2147483648;
+	return seed / 2147483648;
+}
+
+const PIECES = ["draft-", "rfc", "RFC", "-", "0", "7", "99", "a", "Z",
+    ".", "/", "..", "%2f", "?", "#", " ", "\n", "\f", "\u0000", "é", "I-D.",
+    "BCP", "W3C.", "DOI.", "[Page 3]", "Internet-Draft  x  y", "1.  ",
+    "Appendix ", "<reference anchor=\"", "<strike><font>", "</font>",
+    "</strike>", "<pre>", "{{", "}}", "---\n", "normative:\n", "  RFC1:\n",
+    "reference.RFC.", ".xml", "\"", "'", "&amp;", "<", ">", "\\"];
+
+function junk(): string {
+	let s = "";
+	const n = Math.floor(rnd() * 12);
+	for (let i = 0; i < n; i++)
+		s += PIECES[Math.floor(rnd() * PIECES.length)];
+	return s;
+}
+
+function onlyInput(f: () => unknown, what: string): void {
+	try {
+		f();
+	} catch (e) {
+		assert.ok(e instanceof InputError, `${what}: ${String(e)}`);
+	}
+}
+
+test("names and anchors throw only InputError", () => {
+	for (let i = 0; i < N; i++) {
+		const s = junk();
+		onlyInput(() => parseDoc(s), JSON.stringify(s));
+		onlyInput(() => parseDoc(s, junk()), JSON.stringify(s));
+		onlyInput(() => checkAcronym(s), JSON.stringify(s));
+		onlyInput(() => {
+			const a = anchorUrl(s);
+			/* Whatever is accepted stays a path on the right host. */
+			const u = new URL(a.url);
+			assert.ok(["bib.ietf.org", "datatracker.ietf.org"]
+			    .includes(u.host), a.url);
+			assert.equal(u.search, "");
+			assert.equal(u.hash, "");
+			assert.ok(!u.pathname.includes(".."), a.url);
+		}, JSON.stringify(s));
+	}
+});
+
+test("text handling never throws on odd documents", () => {
+	const base = draft("00", BODY_00).split("\n");
+	for (let i = 0; i < N; i++) {
+		const lines = [...base];
+		for (let j = 0; j < 5; j++)
+			lines.splice(Math.floor(rnd() * lines.length), rnd() < 0.5 ?
+			    1 : 0, junk());
+		const t = lines.join("\n");
+		unpaginate(t);
+		onlyInput(() => section(t, junk()), "section");
+		onlyInput(() => section(t, "2"), "section 2");
+		wdiffText(t);
+		withAnchor(t, junk());
+		for (const a of citedAnchors(t))
+			anchorUrl(a);
+		unified(t, base.join("\n"), "a", "b");
+	}
+});

@@ -1,0 +1,50 @@
+// whēkau on Cloudflare Workers. See docs/setup.md for deploying it.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "whekau",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"workers_dev": true,
+	"preview_urls": false,
+	"send_metrics": false,
+	// Nothing is logged: no Workers Logs, no Logpush, no tail consumers.
+	"observability": { "enabled": false },
+	// WHEKAU_CONFIG, the limits that can change without a deploy
+	// (src/config.ts), is set in the dashboard, not here; this keeps
+	// it across deploys.
+	"keep_vars": true,
+	// Per client address. namespace_id is any number unique within the
+	// account. Cloudflare fixes these at deploy time; they must agree
+	// with src/limits.ts, which the front page and error messages
+	// quote, and test/limits.test.ts checks that they do.
+	"ratelimits": [
+		// Requests to /mcp: REQUESTS_PER_MINUTE.
+		{
+			"name": "LIMITER",
+			"namespace_id": "1061",
+			"simple": { "limit": 120, "period": 60 }
+		},
+		// ietf_nits calls: NITS_PER_MINUTE.
+		{
+			"name": "NITS_LIMITER",
+			"namespace_id": "1062",
+			"simple": { "limit": 6, "period": 60 }
+		},
+		// ietf_diff calls: DIFFS_PER_MINUTE.
+		{
+			"name": "DIFF_LIMITER",
+			"namespace_id": "1063",
+			"simple": { "limit": 6, "period": 60 }
+		}
+	],
+	// The service-wide hourly budget of fetches from the IETF: one
+	// counter, holding the current hour and a count, nothing else.
+	"durable_objects": {
+		"bindings": [{ "name": "BUDGET", "class_name": "Budget" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Budget"] }],
+	// Ceilings behind the code's own budgets: idnits on a long draft
+	// wants CPU, and its lookups are fetches (src/limits.ts allows at
+	// most 500 by configuration).
+	"limits": { "cpu_ms": 10000, "subrequests": 600 }
+}

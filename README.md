@@ -1,2 +1,99 @@
-# whekau
-An MCP to enhance agents' ability to help with documents at the IETF
+# whēkau
+
+A remote [MCP](https://modelcontextprotocol.io) server that helps
+agents work on IETF documents. It reads drafts and RFCs at any
+revision, diffs them, follows their history and their working groups,
+resolves the references a kramdown-rfc build needs, and runs idnits.
+It runs on Cloudflare Workers.
+
+Agents in cloud sandboxes often cannot reach datatracker.ietf.org, and
+those that can end up scraping pages meant for people. An MCP
+connector is reached from outside the sandbox, so whēkau can ask the
+IETF on their behalf and hand back text an agent can use.
+
+The whēkau, or laughing owl, was a New Zealand owl, last seen in 1914.
+Its call was said to sound like mad laughter.
+
+## What it does
+
+| Tool | What |
+|---|---|
+| `ietf_doc` | A draft at a revision, the latest if none is given, or an RFC, as text or XML. One section by number (`4.2`, `A.1`), page breaks taken out on request, and a long document a piece at a time. |
+| `ietf_diff` | Two revisions of a draft, a revision and the one before, or the last revision and the RFC it became. `unified` is made here, without the page furniture; `abdiff` and `wdiff` come from the IETF's [iddiff](https://author-tools.ietf.org/diff). |
+| `ietf_history` | A document's states, authors, shepherd and AD, every revision back through the drafts it replaced and on to its RFC, and Datatracker's events. |
+| `ietf_group` | A working group's name, state, area, chairs, list and charter, and its active, published, replaced or expired documents with their states. |
+| `ietf_bibxml` | Anchors (`RFC2119`, `I-D.ietf-regext-epp-ttl`, `W3C.REC-xml-20081126`) resolved to bibxml, as kramdown-rfc resolves them; or every reference a kramdown-rfc or XML document cites. |
+| `ietf_nits` | The IETF's [idnits3](https://github.com/ietf-tools/idnits) on a draft in the archive, or on one passed in that has not been submitted yet. The older idnits 2, from author-tools, on request. |
+
+Everything comes from the IETF's own public sources: Datatracker, the
+draft archive at www.ietf.org, the RFC Editor, bib.ietf.org and
+author-tools. Nothing else can be reached through it. The design and
+its reasons are in [docs/decisions/0002-design.md](docs/decisions/0002-design.md).
+
+Not yet: searching the mailing list archives. See the design for why,
+and for the ways in that it names for later.
+
+## Using it
+
+Add `https://whekau.mcp.strandkip.nl/mcp` as a custom connector in
+your MCP client. In claude.ai that is under Settings, Connectors, Add
+custom connector. There is no authentication.
+
+The limits, per client address: 120 requests a minute, 6 `ietf_nits`
+and 6 `ietf_diff` calls a minute, and one `ietf_nits` in a request.
+For the whole service: 5,000 fetches an hour from the IETF, so that
+whēkau stays a polite neighbour. Answers are cached, and cached
+answers do not count. Connectors in claude.ai reach whēkau from
+Anthropic's addresses, so everyone using it from there shares one
+allowance.
+
+The front page, `/`, answers in plain text to programs and as a web
+page to browsers, and gives the limits in force.
+
+## Problems and suggestions
+
+If it doesn't seem to work, or you have an idea, open an
+[issue](https://github.com/strandkip/whekau/issues) or a pull request,
+or send e-mail to jabley@strandkip.nl. The front page says the same.
+
+## Privacy and retention
+
+whēkau keeps nothing about its clients. It logs no requests, and
+Workers Logs are turned off in `wrangler.jsonc`. It caches public IETF
+documents at Cloudflare's edge, and counts its own fetches from the
+IETF in an hourly total. A document passed to `ietf_nits` is checked
+in memory and forgotten; with `offline` off, idnits3 asks the IETF
+about the RFCs and drafts it cites. Cloudflare keeps its usual request
+metrics for the account, which whēkau cannot change.
+
+## Building and testing
+
+`make test` runs the tests with Node.js 22.6 or later and needs no
+packages, so it runs on OpenBSD as well as Linux. The tests run every
+tool against a fake IETF in `test/world.ts`, and include a fuzzer for
+everything a client can send (`make fuzz` runs more rounds).
+
+The rest needs `npm ci` first, which installs idnits3, wrangler and
+TypeScript:
+
+    make check     # tests, idnits3 itself, type check, dry-run bundle
+    make dev       # run it locally at http://localhost:8787/mcp
+
+[docs/setup.md](docs/setup.md) describes how to deploy it. Every push
+to `main` that passes the tests is deployed. Dependabot opens a pull
+request when idnits3 has a new release.
+
+## Licence
+
+ISC; see [LICENCE](LICENCE). The code was written mostly with an AI
+model (Claude, by Anthropic), and it is not settled whether copyright
+applies to such code. Where it does, these are the terms, and where it
+does not, nothing restricts its use: the end of LICENCE says so.
+
+idnits3 is the IETF Trust's, under the BSD 3-Clause licence, and is
+bundled into the deployed Worker from npm, not copied into this
+repository. IETF documents are linked and fetched, never copied here.
+
+This repository follows the
+[Strandkip conventions](https://github.com/strandkip/conventions),
+except where [docs/decisions](docs/decisions/) says otherwise.

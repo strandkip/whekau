@@ -1,0 +1,162 @@
+/*
+ * Copyright (c) 2026 Joe Abley
+ *
+ * Permission to use, copy, modify, and distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ *
+ * Where any part of this software is not protected by copyright, the
+ * author claims no rights in it, and anyone may use, copy, modify and
+ * distribute it for any purpose without restriction. The disclaimer
+ * above applies to it too.
+ */
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Env, type Platform, handleRequest } from "../src/app.ts";
+import { MAX_BODY } from "../src/limits.ts";
+import type { Engine } from "../src/nits.ts";
+import { NAME, World, call, draftWorld } from "./world.ts";
+
+const engine: Engine = { version: "x", run: async () => [] };
+
+function plat(w: World): Platform {
+	return { fetch: w.fetch, engine };
+}
+
+function post(body: unknown, headers: Record<string, string> = {}) {
+	return new Request("https://whekau.test/mcp", { method: "POST",
+	    headers: { "content-type": "application/json",
+	    "cf-connecting-ip": "192.0.2.1", ...headers },
+	    body: typeof body === "string" ? body : JSON.stringify(body) });
+}
+
+function limiter(allow: number) {
+	const keys: string[] = [];
+	return { keys, limit: async ({ key }: { key: string }) => {
+		keys.push(key);
+		return { success: keys.length <= allow };
+	} };
+}
+
+test("the front page, for people and for programs", async () => {
+	const w = new World();
+	const text = await handleRequest(new Request("https://whekau.test/"),
+	    {}, plat(w));
+	assert.equal(text.headers.get("content-type"), "text/plain; charset=utf-8");
+	const t = await text.text();
+	assert.match(t, /^whēkau [0-9.]+\n/);
+	assert.match(t, /POST https:\/\/whekau\.test\/mcp/);
+	assert.match(t, /github\.com\/strandkip\/whekau\/issues/);
+	assert.match(t, /5,000 requests an hour/);
+	const html = await handleRequest(new Request("https://whekau.test/",
+	    { headers: { accept: "text/html" } }), {}, plat(w));
+	assert.match(html.headers.get("content-security-policy") ?? "",
+	    /default-src 'none'/);
+	const h = await html.text();
+	assert.match(h, /<h1>whēkau<\/h1>/);
+	assert.doesNotMatch(h, /<script/i);
+	const head = await handleRequest(new Request("https://whekau.test/",
+	    { method: "HEAD" }), {}, plat(w));
+	assert.equal(await head.text(), "");
+	assert.equal(w.asked.length, 0);
+});
+
+test("the front page shows the configured hourly limit", async () => {
+	const r = await handleRequest(new Request("https://whekau.test/"),
+	    { WHEKAU_CONFIG: "{\"fetchesPerHour\": 1234}" }, plat(new World()));
+	assert.match(await r.text(), /1,234 requests an hour/);
+});
+
+test("methods, paths, types and sizes", async () => {
+	const w = new World();
+	const go = (r: Request) => handleRequest(r, {}, plat(w));
+	assert.equal((await go(new Request("https://whekau.test/x"))).status, 404);
+	assert.equal((await go(new Request("https://whekau.test/mcp"))).status,
+	    405);
+	assert.equal((await go(new Request("https://whekau.test/",
+	    { method: "POST" }))).status, 405);
+	assert.equal((await go(post("{}", { "content-type": "text/plain" })))
+	    .status, 415);
+	assert.equal((await go(post("{"))).status, 400);
+	assert.equal((await go(post("x".repeat(MAX_BODY + 1)))).status, 413);
+	assert.equal((await go(post({ jsonrpc: "2.0",
+	    method: "notifications/initialized" }))).status, 202);
+});
+
+test("the per-client limit", async () => {
+	const l = limiter(1);
+	const env: Env = { LIMITER: l };
+	const w = new World();
+	const ping = { jsonrpc: "2.0", id: 1, method: "ping" };
+	assert.equal((await handleRequest(post(ping), env, plat(w))).status, 200);
+	const r = await handleRequest(post(ping), env, plat(w));
+	assert.equal(r.status, 429);
+	assert.equal(r.headers.get("retry-after"), "60");
+	assert.deepEqual(l.keys, ["192.0.2.1", "192.0.2.1"]);
+});
+
+async function text(r: Response): Promise<string[]> {
+	const j = await r.json() as unknown;
+	const list = Array.isArray(j) ? j : [j];
+	return list.map((x) => (x as { result: { content: { text: string }[] } })
+	    .result.content[0].text);
+}
+
+test("one ietf_nits a request, and its own per-client limit", async () => {
+	const nl = limiter(1);
+	const env: Env = { NITS_LIMITER: nl };
+	const w = new World();
+	const batch = [{ ...call("ietf_nits", { document: "x", offline: true }),
+	    id: 1 }, { ...call("ietf_nits", { document: "x", offline: true }),
+	    id: 2 }];
+	const out = await text(await handleRequest(post(batch), env, plat(w)));
+	assert.match(out[0], /^idnits x on draft-unnamed-00\.txt/);
+	assert.equal(out[1], "only one ietf_nits per request");
+	const again = await text(await handleRequest(post(batch[0]), env,
+	    plat(w)));
+	assert.match(again[0], /idnits rate limit exceeded: 6 a minute/);
+});
+
+test("ietf_diff has its own per-client limit", async () => {
+	const env: Env = { DIFF_LIMITER: limiter(0) };
+	const out = await text(await handleRequest(post(call("ietf_diff",
+	    { name: NAME })), env, plat(draftWorld())));
+	assert.match(out[0], /diff rate limit exceeded: 6 a minute/);
+});
+
+test("the hourly budget comes from the Durable Object", async () => {
+	const asks: [number, number][] = [];
+	const env: Env = {
+		WHEKAU_CONFIG: { fetchesPerHour: 50 },
+		BUDGET: {
+			idFromName: (n: string) => n,
+			get: () => ({ take: async (n: number, limit: number) => {
+				asks.push([n, limit]);
+				return false;
+			} }),
+		},
+	};
+	const out = await text(await handleRequest(post(call("ietf_doc",
+	    { name: `${NAME}-01` })), env, plat(draftWorld())));
+	assert.match(out[0], /as many requests to the IETF this hour/);
+	assert.deepEqual(asks, [[20, 50]]);
+});
+
+test("a broken configuration still serves the front page", async () => {
+	const env: Env = { WHEKAU_CONFIG: "{nope" };
+	const r = await handleRequest(new Request("https://whekau.test/"), env,
+	    plat(new World()));
+	assert.equal(r.status, 200);
+	const out = await text(await handleRequest(post(call("ietf_doc",
+	    { name: NAME })), env, plat(draftWorld())));
+	assert.match(out[0], /configuration is broken/);
+});
