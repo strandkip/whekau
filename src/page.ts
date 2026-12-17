@@ -67,7 +67,7 @@ function limitsText(l: Limits | ConfigError): string[] {
 }
 
 const SOURCES = "It reads datatracker.ietf.org, www.ietf.org, " +
-    "www.rfc-editor.org, bib.ietf.org, author-tools.ietf.org and " +
+    "www.rfc-editor.org, bib.ietf.org, author-tools.ietf.org, " +
     "www.iana.org and rdap.iana.org, and " +
     "says in each request that it is whēkau and where its source is. " +
     "It is not run by the IETF or IANA.";

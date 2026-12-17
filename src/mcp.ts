@@ -272,9 +272,9 @@ export const TOOLS = [
 				    "a U-label or an A-label." },
 				query: { type: "string", description: "Words to " +
 				    "find TLDs by, instead of tld." },
-				limit: { type: "integer", description: "With " +
-				    "query: at most this many TLDs, 1 to 2000. " +
-				    "Default 50." },
+				limit: { type: "integer", description: "Only " +
+				    "with query: at most this many TLDs, 1 to " +
+				    "2000. Default 50." },
 			},
 			additionalProperties: false,
 		},

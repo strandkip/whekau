@@ -108,6 +108,10 @@ test("the root zone database's index", () => {
 	      type: "Test", manager: "Example Registry & Co" },
 	    { alabel: "gone", ulabel: "gone", status: "Retired",
 	      type: "Generic", manager: "Not Applicable" }]);
+	/* Entities decoded once: "&amp;lt;" is the text "&lt;". */
+	assert.equal(parseTldIndex(row("odd", ".odd", "Active", "Generic",
+	    "A &amp;lt;b&amp;gt; &amp;amp; &lt;C&gt;"))[0].manager,
+	    "A &lt;b&gt; &amp; <C>");
 	for (const bad of ["../x", "-x", "x-", "a".repeat(64)])
 		assert.deepEqual(parseTldIndex(`<tr><td><a href="/domains/root/db/` +
 		    `${bad}">x</a></td><td>A</td><td>T</td><td>M</td></tr>`), [],
@@ -161,6 +165,7 @@ test("iana_tld: finding TLDs", async () => {
 	assert.match(await tld(ctx(tldWorld()), { query: "zzz" }),
 	    /^No TLD matches "zzz" \(3 in/);
 	for (const bad of [{}, { tld: "a", query: "b" }, { query: "" },
+	    { tld: "example", limit: 5 },
 	    { query: 1 }, { query: "a", limit: 0 }, { tld: 3 }])
 		await assert.rejects(tld(ctx(tldWorld()), bad), InputError,
 		    JSON.stringify(bad));

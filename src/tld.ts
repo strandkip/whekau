@@ -65,9 +65,10 @@ export function parseTld(v: unknown): string {
 }
 
 function cell(s: string): string {
-	return s.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&")
-	    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-	    .replace(/&quot;/g, "\"").replace(/&#0*39;|&#x0*27;/gi, "'")
+	/* &amp; last, so that "&amp;lt;" stays "&lt;". */
+	return s.replace(/<[^>]*>/g, " ").replace(/&lt;/g, "<")
+	    .replace(/&gt;/g, ">").replace(/&quot;/g, "\"")
+	    .replace(/&#0*39;|&#x0*27;/gi, "'").replace(/&amp;/g, "&")
 	    .replace(/\s+/g, " ").trim();
 }
 
@@ -249,6 +250,8 @@ export async function tld(ctx: Ctx, a: Args): Promise<string> {
 			out.push(`${label(t)}  ${t.type}  ${t.status}  ${t.manager}`);
 		return out.join("\n");
 	}
+	if (a.limit !== undefined)
+		throw new InputError("limit goes with query, not tld");
 	const alabel = parseTld(a.tld);
 	const [all, r] = await Promise.all([tldIndex(ctx),
 	    ctx.up.get(`${RDAP}/domain/${alabel}`, TTL.hourly,
