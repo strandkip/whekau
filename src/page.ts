@@ -47,6 +47,10 @@ const TOOLS: [string, string][] = [
 	    "xml2rfc build cites"],
 	["ietf_nits", "idnits3, the IETF's nits checker, run here, on a " +
 	    "draft in the archive or one passed in"],
+	["iana_search", "IANA's protocol registries, found by words in " +
+	    "their titles"],
+	["iana_registry", "an IANA registry as published now, or the " +
+	    "records for a codepoint in it"],
 ];
 
 function limitsText(l: Limits | ConfigError): string[] {
@@ -55,15 +59,16 @@ function limitsText(l: Limits | ConfigError): string[] {
 	    "minute, per client address"];
 	if ("fetchesPerHour" in l)
 		out.push(`${l.fetchesPerHour.toLocaleString("en-GB")} requests ` +
-		    "an hour to the IETF's servers, for the whole service, " +
+		    "an hour to the IETF's and IANA's servers, for the whole service, " +
 		    "with repeated requests answered from Cloudflare's cache");
 	return out;
 }
 
 const SOURCES = "It reads datatracker.ietf.org, www.ietf.org, " +
-    "www.rfc-editor.org, bib.ietf.org and author-tools.ietf.org, and " +
+    "www.rfc-editor.org, bib.ietf.org, author-tools.ietf.org and " +
+    "www.iana.org, and " +
     "says in each request that it is whēkau and where its source is. " +
-    "It is not run by the IETF.";
+    "It is not run by the IETF or IANA.";
 
 export function aboutText(version: string, host: string,
     l: Limits | ConfigError): string {
@@ -72,7 +77,7 @@ export function aboutText(version: string, host: string,
 
 A remote MCP server that reads the IETF's documents for agents: drafts
 and RFCs, diffs, histories, working groups, bibxml references, and
-idnits.
+idnits; and IANA's protocol registries.
 
 Endpoint:  POST https://${host}/mcp
 Protocol:  MCP Streamable HTTP, stateless, JSON responses
@@ -83,7 +88,8 @@ ${TOOLS.map(([n, d]) => `  ${n.padEnd(w)}  ${d}`).join("\n")}
 
 Limits: ${limitsText(l).join("; ")}.
 Privacy: nothing about the requests is logged or kept. Public IETF
-documents are cached at Cloudflare's edge for up to a week.
+documents are cached at Cloudflare's edge for up to a week, IANA's
+registries for an hour.
 
 ${SOURCES}
 
@@ -134,7 +140,7 @@ footer { margin-top: 3rem; font-size: .9rem; }
 <h1>whēkau</h1>
 <p>A remote MCP server that reads the IETF's documents for agents:
 drafts and RFCs, diffs, histories, working groups, bibxml references,
-and idnits. Named after the laughing owl, last seen in 1914.</p>
+and idnits; and IANA's protocol registries. Named after the laughing owl, last seen in 1914.</p>
 <h2>Using it</h2>
 <p>Add <code>${esc(endpoint)}</code> to your MCP client as a remote
 server. It needs no authentication.</p>
@@ -145,7 +151,7 @@ ${TOOLS.map(([n, d]) => `<dt>${n}</dt><dd>${esc(d)}</dd>`).join("\n")}
 <h2>Limits and privacy</h2>
 <p>${limitsText(l).map(esc).join(". ")}. Nothing about the requests is
 logged or kept. Public IETF documents are cached at Cloudflare's edge
-for up to a week.</p>
+for up to a week, IANA's registries for an hour.</p>
 <p>${esc(SOURCES)}</p>
 <h2>Problems and suggestions</h2>
 <p>Open an issue or a pull request at

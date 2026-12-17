@@ -41,7 +41,7 @@ export interface Ctx {
 	limits: Limits;
 }
 
-function oneOf<T extends string>(v: unknown, name: string,
+export function oneOf<T extends string>(v: unknown, name: string,
     allowed: readonly T[], dflt: T): T {
 	if (v === undefined)
 		return dflt;
@@ -50,7 +50,7 @@ function oneOf<T extends string>(v: unknown, name: string,
 	return v as T;
 }
 
-function bool(v: unknown, name: string, dflt: boolean): boolean {
+export function bool(v: unknown, name: string, dflt: boolean): boolean {
 	if (v === undefined)
 		return dflt;
 	if (typeof v !== "boolean")
@@ -58,7 +58,7 @@ function bool(v: unknown, name: string, dflt: boolean): boolean {
 	return v;
 }
 
-function int(v: unknown, name: string, lo: number, hi: number,
+export function int(v: unknown, name: string, lo: number, hi: number,
     dflt: number): number {
 	if (v === undefined)
 		return dflt;

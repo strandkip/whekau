@@ -9,7 +9,7 @@ before changing behaviour.
 
 A remote MCP server on Cloudflare Workers that reads the IETF's public
 sources for agents: drafts and RFCs, diffs, history, working groups,
-bibxml for kramdown-rfc, and idnits. The maintainer works in the IETF:
+bibxml for kramdown-rfc, and idnits; and IANA's protocol registries. The maintainer works in the IETF:
 get draft names, revisions, states and reference anchors exactly as
 Datatracker and kramdown-rfc have them.
 
@@ -27,6 +27,8 @@ Datatracker and kramdown-rfc have them.
   `ietf_group`, `ietf_bibxml`. `src/nits.ts`: `ietf_nits` and the
   idnits 2 engine; `src/idnits3.ts` is the only file that imports
   idnits3, so the tests never load it.
+- `src/iana.ts`: `iana_search` and `iana_registry` (decision 0005).
+  `src/xml.ts`: the small XML reader they use.
 - `src/mcp.ts`: the MCP methods and tool definitions. `src/app.ts`:
   HTTP, the limiters, the body limit. `src/page.ts`: the front page.
 - `src/limits.ts`: every limit, and `src/config.ts`: the
@@ -37,12 +39,14 @@ Datatracker and kramdown-rfc have them.
 
 ## Rules learnt so far
 
-- Every fetch goes through `Upstream`, to the five IETF hosts alone.
+- Every fetch goes through `Upstream`, to the five IETF hosts and
+  www.iana.org alone.
   Nothing a client sends becomes a host or a path of its own: names
   are checked against patterns first. Keep it that way, so that
   whēkau cannot be used as a proxy.
-- Link IETF text; never copy it into the repository. Test documents
-  are made up (`test/world.ts`).
+- Link IETF text and IANA registries; never copy them into the
+  repository. Test documents and registries are made up
+  (`test/world.ts`, `test/iana.test.ts`).
 - Be a polite neighbour to the IETF: cache what does not change for a
   week, metadata for five minutes, and count every fetch against the
   hourly budget. The per-client limits are in `wrangler.jsonc` and
@@ -58,6 +62,10 @@ Datatracker and kramdown-rfc have them.
   events by time: sort locally, or order events by `-id`.
 - `ietf_bibxml` follows kramdown-rfc's `XML_RESOURCE_ORG_MAP`. BCP 14
   is a `<referencegroup>`, not a `<reference>`.
+- IANA registries are rendered generically, field by field, not
+  registry by registry: there are some fifty field names and more come.
+  `iana_search` reads the HTML of `/protocols`, IANA's only index; if
+  it finds nothing there, it says the page has changed shape.
 - idnits3 is a runtime dependency, on purpose (decision 0003), pinned
   exactly; Dependabot proposes new releases. Run `make idnits` on
   each, and check that its findings still map to severities in
