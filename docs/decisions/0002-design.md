@@ -31,6 +31,9 @@ December 2026). The whēkau, or laughing owl, was last seen in 1914.
 | `ietf_bibxml` | Anchors resolved to bibxml as kramdown-rfc resolves them, or every anchor a kramdown-rfc or XML document cites | `bib.ietf.org/public/rfc/bibxmlN/`, Datatracker's `/doc/bibxml3/` |
 | `ietf_nits` | idnits3 on a draft in the archive (its XML where there is XML) or one passed in; idnits 2 from author-tools on request | 0003 |
 
+`iana_search` and `iana_registry`, for IANA's protocol registries,
+came later: see 0005.
+
 Every tool answers in text that reads well to an agent. Documents come
 back 40,000 characters at a time by default, each piece saying where
 the next starts.
@@ -50,8 +53,8 @@ ids.
 
 Every request leaves through `src/upstream.ts`, which allows only https
 to datatracker.ietf.org, www.ietf.org, www.rfc-editor.org,
-bib.ietf.org and author-tools.ietf.org, and follows redirects only
-among them, at most three. Names are checked against patterns before
+bib.ietf.org and author-tools.ietf.org (and www.iana.org, since
+0005), and follows redirects only among them, at most three. Names are checked against patterns before
 they go into any URL (`src/names.ts`), so nothing a client sends
 becomes a host, a query or a path of its own, and whēkau cannot be used
 as a proxy. Each request names whēkau, its version and its repository

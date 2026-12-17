@@ -10,3 +10,4 @@ why.
 | [0002](0002-design.md) | The design: tools, sources, limits | Accepted |
 | [0003](0003-idnits3-in-the-worker.md) | idnits3 in the Worker, kept current by Dependabot | Accepted |
 | [0004](0004-tests-on-plain-node.md) | Tests on plain Node.js, so they run on OpenBSD | Accepted |
+| [0005](0005-iana-registries.md) | IANA's protocol registries | Proposed |

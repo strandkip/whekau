@@ -27,6 +27,8 @@
  */
 
 import assert from "node:assert/strict";
+import { matchesValue, parseIndex, parseRegistry, recordLine } from "../src/iana.ts";
+import { XmlError, parseXml } from "../src/xml.ts";
 import { test } from "node:test";
 import { unified, wdiffText } from "../src/diff.ts";
 import { InputError, anchorUrl, checkAcronym, parseDoc } from
@@ -101,5 +103,43 @@ test("text handling never throws on odd documents", () => {
 		for (const a of citedAnchors(t))
 			anchorUrl(a);
 		unified(t, base.join("\n"), "a", "b");
+	}
+});
+
+test("IANA names, the index and the XML reader throw only their own errors", () => {
+	const xml = ["<registry id='a'>", "</registry>", "<record>",
+	    "</record>", "<value>", "</value>", "1-0x", "<![CDATA[", "]]>",
+	    "<!--", "-->", "<?x?>", "&#x", "&#", ";", "<xref type='note' " +
+	    "data='1'/>", "<a b='", "'>", "<", ">", "/>", "&lt;"];
+	const html = ["<tr class=\"dtable__group\"><td>", "</td></tr>",
+	    "<div class=\"reg-title\"><a href=\"/assignments/", "#", "%23",
+	    "\">", "</a>", "..", "&amp;", "a-b"];
+	const pick = (a: string[]) => {
+		let s = "";
+		const n = Math.floor(rnd() * 16);
+		for (let i = 0; i < n; i++)
+			s += rnd() < 0.7 ? a[Math.floor(rnd() * a.length)] : junk();
+		return s;
+	};
+	for (let i = 0; i < N; i++) {
+		const s = junk();
+		onlyInput(() => {
+			const r = parseRegistry(s);
+			for (const x of [r.group, r.id ?? "a"])
+				assert.ok(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(x) &&
+				    !x.includes(".."), JSON.stringify(s));
+		}, JSON.stringify(s));
+		onlyInput(() => parseRegistry(`https://www.iana.org/assignments/${s}`),
+		    JSON.stringify(s));
+		for (const e of parseIndex(pick(html)))
+			assert.ok(!e.group.includes("..") && !e.group.includes("/"));
+		const x = pick(xml);
+		try {
+			const el = parseXml(x);
+			recordLine(el, new Map());
+			matchesValue(el, junk(), new Map());
+		} catch (e) {
+			assert.ok(e instanceof XmlError, `${JSON.stringify(x)}: ${String(e)}`);
+		}
 	}
 });

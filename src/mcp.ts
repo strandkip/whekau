@@ -27,6 +27,7 @@
  */
 
 import { ConfigError } from "./config.ts";
+import { registry, search } from "./iana.ts";
 import { DiffTooBig } from "./diff.ts";
 import type { Limits } from "./limits.ts";
 import { InputError } from "./names.ts";
@@ -35,7 +36,7 @@ import { type Args, type Ctx, bibxml, diff, doc, groupTool,
     history } from "./tools.ts";
 import { type Upstream, UpstreamError } from "./upstream.ts";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26",
     "2024-11-05"];
@@ -46,7 +47,10 @@ const INSTRUCTIONS = "whēkau reads the IETF's documents for you: drafts " +
     "(ietf_history), a working group's people and documents " +
     "(ietf_group), bibxml for the references a kramdown-rfc or xml2rfc " +
     "build needs (ietf_bibxml), and idnits, run here, on a draft in the " +
-    "archive or one you pass in (ietf_nits). Long documents come back a " +
+    "archive or one you pass in (ietf_nits). It also reads IANA's " +
+    "protocol registries: find one by title with iana_search, then " +
+    "read it, or look up a codepoint in it, with iana_registry. Long " +
+    "answers come back a " +
     "piece at a time: ask again with the offset each answer gives.";
 
 const page = {
@@ -195,6 +199,59 @@ export const TOOLS = [
 		annotations: readOnly("bibxml references"),
 	},
 	{
+		name: "iana_search",
+		title: "Find IANA registries",
+		description: "Find IANA protocol registries by words in their " +
+		    "titles or their groups' titles, from IANA's index: " +
+		    "\"dnssec algorithm\", \"tls cipher\", \"edns option\". " +
+		    "Gives each registry's name, for iana_registry.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				query: { type: "string", description: "Words that " +
+				    "must all appear, in any case." },
+				limit: { type: "integer", description: "At most " +
+				    "this many registries, 1 to 200. Default 30." },
+			},
+			required: ["query"],
+			additionalProperties: false,
+		},
+		annotations: readOnly("Find IANA registries"),
+	},
+	{
+		name: "iana_registry",
+		title: "IANA registry",
+		description: "Read an IANA protocol registry as IANA " +
+		    "publishes it now: its title, references, registration " +
+		    "rules, experts, notes and records, one record a line. " +
+		    "A group of registries (dns-parameters) lists the " +
+		    "registries in it; name one with # (dns-parameters#" +
+		    "dns-parameters-4). Give value to find the records for a " +
+		    "codepoint, by number (13, 0x0d, the TLS form 0x13,0x01, " +
+		    "inside ranges such as " +
+		    "5-253) or by name or mnemonic (HTTPS, ECDSAP256SHA256), " +
+		    "across a whole group if no registry is named; give match " +
+		    "to find records containing some text. Use it to check " +
+		    "that a codepoint is assigned, and to what.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				registry: { type: "string", description: "A group " +
+				    "(dns-parameters), a registry in one " +
+				    "(dns-parameters#dns-parameters-4), or a link " +
+				    "to one at www.iana.org." },
+				value: { type: ["string", "integer"], description:
+				    "A codepoint, by number or name." },
+				match: { type: "string", description: "Text a " +
+				    "record must contain, in any case." },
+				...page,
+			},
+			required: ["registry"],
+			additionalProperties: false,
+		},
+		annotations: readOnly("IANA registry"),
+	},
+	{
 		name: "ietf_nits",
 		title: "idnits",
 		description: "Check a draft with idnits3, the IETF's nits " +
@@ -280,6 +337,8 @@ const RUN: { [name: string]: (ctx: Ctx, a: Args, e: Engine | null) =>
 	ietf_group: (c, a) => groupTool(c, a),
 	ietf_bibxml: (c, a) => bibxml(c, a),
 	ietf_nits: (c, a, e) => nits(c, a, e),
+	iana_search: (c, a) => search(c, a),
+	iana_registry: (c, a) => registry(c, a),
 };
 
 async function callTool(params: unknown, cc: CallContext) {

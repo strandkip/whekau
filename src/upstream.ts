@@ -20,7 +20,7 @@
  */
 
 /*
- * The one way out. Every request whēkau makes to the IETF goes
+ * The one way out. Every request whēkau makes to the IETF or IANA goes
  * through Upstream.get, which:
  *
  * - allows only https to the hosts in HOSTS, so nothing a client sends
@@ -46,6 +46,7 @@ export const HOSTS = [
 	"www.rfc-editor.org",
 	"bib.ietf.org",
 	"author-tools.ietf.org",
+	"www.iana.org",
 ];
 
 /* How long things are kept at the edge, in seconds. */
@@ -54,6 +55,8 @@ export const TTL = {
 	fixed: 7 * 86400,
 	/* Datatracker's metadata, which changes as documents move. */
 	live: 300,
+	/* IANA's registries, which IANA itself caches for half an hour. */
+	hourly: 3600,
 	/* Registries that change rarely: state names, groups' parents. */
 	daily: 86400,
 	/* Not found. */
@@ -203,8 +206,8 @@ export class Upstream {
 	}
 }
 
-const budgetMessage = "whēkau has made as many requests to the IETF " +
-    "this hour as it allows itself; try again later";
+const budgetMessage = "whēkau has made as many requests to the IETF's " +
+    "and IANA's servers this hour as it allows itself; try again later";
 
 export function checkUrl(url: string): URL {
 	const u = new URL(url);

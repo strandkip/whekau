@@ -3,10 +3,11 @@
 A remote [MCP](https://modelcontextprotocol.io) server that helps
 agents work on IETF documents. It reads drafts and RFCs at any
 revision, diffs them, follows their history and their working groups,
-resolves the references a kramdown-rfc build needs, and runs idnits.
-It runs on Cloudflare Workers.
+resolves the references a kramdown-rfc build needs, runs idnits, and
+reads IANA's protocol registries. It runs on Cloudflare Workers.
 
-Agents in cloud sandboxes often cannot reach datatracker.ietf.org, and
+Agents in cloud sandboxes often cannot reach datatracker.ietf.org or
+www.iana.org, and
 those that can end up scraping pages meant for people. An MCP
 connector is reached from outside the sandbox, so whēkau can ask the
 IETF on their behalf and hand back text an agent can use.
@@ -24,11 +25,15 @@ Its call was said to sound like mad laughter.
 | `ietf_group` | A working group's name, state, area, chairs, list and charter, and its active, published, replaced or expired documents with their states. |
 | `ietf_bibxml` | Anchors (`RFC2119`, `I-D.ietf-regext-epp-ttl`, `W3C.REC-xml-20081126`) resolved to bibxml, as kramdown-rfc resolves them; or every reference a kramdown-rfc or XML document cites. |
 | `ietf_nits` | The IETF's [idnits3](https://github.com/ietf-tools/idnits) on a draft in the archive, or on one passed in that has not been submitted yet. The older idnits 2, from author-tools, on request. |
+| `iana_search` | IANA's protocol registries found by words in their titles (`dnssec algorithm`, `edns option`), with the names `iana_registry` takes. |
+| `iana_registry` | An IANA registry as published now: references, registration rules, experts, notes and records. It can also find the records for a codepoint, by number (inside ranges too) or by name (`13`, `0x0d`, `HTTPS`, `MLDSA44`), in one registry or across a group. |
 
-Everything comes from the IETF's own public sources: Datatracker, the
-draft archive at www.ietf.org, the RFC Editor, bib.ietf.org and
-author-tools. Nothing else can be reached through it. The design and
-its reasons are in [docs/decisions/0002-design.md](docs/decisions/0002-design.md).
+Everything comes from the IETF's and IANA's own public sources:
+Datatracker, the draft archive at www.ietf.org, the RFC Editor,
+bib.ietf.org, author-tools and www.iana.org. Nothing else can be
+reached through it. The design and its reasons are in
+[docs/decisions/0002-design.md](docs/decisions/0002-design.md), and
+for IANA in [0005](docs/decisions/0005-iana-registries.md).
 
 Not yet: searching the mailing list archives. See the design for why,
 and for the ways in that it names for later.
@@ -41,7 +46,7 @@ custom connector. There is no authentication.
 
 The limits, per client address: 120 requests a minute, 6 `ietf_nits`
 and 6 `ietf_diff` calls a minute, and one `ietf_nits` in a request.
-For the whole service: 5,000 fetches an hour from the IETF, so that
+For the whole service: 5,000 fetches an hour from the IETF and IANA, so that
 whēkau stays a polite neighbour. Answers are cached, and cached
 answers do not count. Connectors in claude.ai reach whēkau from
 Anthropic's addresses, so everyone using it from there shares one
@@ -60,8 +65,8 @@ or send e-mail to jabley@strandkip.nl. The front page says the same.
 
 whēkau keeps nothing about its clients. It logs no requests, and
 Workers Logs are turned off in `wrangler.jsonc`. It caches public IETF
-documents at Cloudflare's edge, and counts its own fetches from the
-IETF in an hourly total. A document passed to `ietf_nits` is checked
+documents and IANA registries at Cloudflare's edge, and counts its own
+fetches from them in an hourly total. A document passed to `ietf_nits` is checked
 in memory and forgotten; with `offline` off, idnits3 asks the IETF
 about the RFCs and drafts it cites. Cloudflare keeps its usual request
 metrics for the account, which whēkau cannot change.
@@ -92,7 +97,8 @@ does not, nothing restricts its use: the end of LICENCE says so.
 
 idnits3 is the IETF Trust's, under the BSD 3-Clause licence, and is
 bundled into the deployed Worker from npm, not copied into this
-repository. IETF documents are linked and fetched, never copied here.
+repository. IETF documents and IANA registries are linked and fetched,
+never copied here.
 
 This repository follows the
 [Strandkip conventions](https://github.com/strandkip/conventions),
