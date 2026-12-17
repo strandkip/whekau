@@ -169,7 +169,7 @@ test("the hourly budget comes from the Durable Object", async () => {
 	};
 	const out = await text(await handleRequest(post(call("ietf_doc",
 	    { name: `${NAME}-01` })), env, plat(draftWorld())));
-	assert.match(out[0], /as many requests to the IETF this hour/);
+	assert.match(out[0], /as many requests to the IETF's and IANA's servers this hour/);
 	assert.deepEqual(asks, [[20, 50]]);
 });
 

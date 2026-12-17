@@ -207,10 +207,24 @@ function oneLine(s: string): string {
 const KEYS = ["value", "number", "code", "bit", "hex", "name", "type",
     "mnemonic", "prefix"];
 
-/* A number, decimal or 0x hexadecimal, or a range of them. */
-function numbers(s: string): [bigint, bigint] | null {
+/*
+ * A number, decimal or 0x hexadecimal, or a range of them; or, as the
+ * TLS registries write two-byte values, a pair of bytes ("0x13,0x01"),
+ * a range in the second ("0x00,0x1C-1D") or any second ("0xC0,*").
+ */
+export function numbers(s: string): [bigint, bigint] | null {
+	const t = s.trim();
+	const pair = /^0x([0-9A-Fa-f]{2})\s*,\s*(?:0x([0-9A-Fa-f]{2})(?:-(?:0x)?([0-9A-Fa-f]{2}))?|(\*))$/i.exec(t);
+	if (pair !== null) {
+		const hi = BigInt(`0x${pair[1]}`) << 8n;
+		if (pair[4] !== undefined)
+			return [hi, hi + 255n];
+		const lo = hi + BigInt(`0x${pair[2]}`);
+		return [lo, pair[3] !== undefined ? hi + BigInt(`0x${pair[3]}`) :
+		    lo];
+	}
 	const n = "(0[xX][0-9A-Fa-f]+|[0-9]+)";
-	const m = new RegExp(`^${n}(?:\\s*-\\s*${n})?$`).exec(s.trim());
+	const m = new RegExp(`^${n}(?:\\s*-\\s*${n})?$`).exec(t);
 	if (m === null)
 		return null;
 	const lo = BigInt(m[1]);

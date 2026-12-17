@@ -21,7 +21,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { IANA, matchesValue, parseIndex, parseRegistry, recordLine,
+import { IANA, matchesValue, numbers, parseIndex, parseRegistry, recordLine,
     registry, search } from "../src/iana.ts";
 import { InputError } from "../src/names.ts";
 import { UpstreamError } from "../src/upstream.ts";
@@ -275,6 +275,23 @@ test("iana_registry: pieces at a time", async () => {
 	    { registry: "example-parameters#example-parameters-1",
 	    length: 200 });
 	assert.match(out, /characters 0 to [0-9]+ of [0-9,]+[^]*ask again with offset/);
+});
+
+test("TLS's two-byte values", () => {
+	const rec = (v: string) => parseXml(`<record><value>${v}</value></record>`);
+	const p = new Map<string, string>();
+	assert.deepEqual(numbers("0x13,0x01"), [0x1301n, 0x1301n]);
+	assert.deepEqual(numbers("0x00,0x1C-1D"), [0x1cn, 0x1dn]);
+	assert.deepEqual(numbers("0xC0,*"), [0xc000n, 0xc0ffn]);
+	assert.equal(numbers("0x13,0x01,0x02"), null);
+	assert.ok(matchesValue(rec("0x13,0x01"), "4865", p));
+	assert.ok(matchesValue(rec("0x13,0x01"), "0x1301", p));
+	assert.ok(matchesValue(rec("0x13,0x01"), "0x13,0x01", p));
+	assert.ok(!matchesValue(rec("0x13,0x01"), "1", p));
+	assert.ok(!matchesValue(rec("0x13,0x01"), "0x13", p));
+	assert.ok(matchesValue(rec("0x00,0x1C-1D"), "0x00,0x1D", p));
+	assert.ok(!matchesValue(rec("0x00,0x1C-1D"), "0x00,0x1E", p));
+	assert.ok(matchesValue(rec("0xC0,*"), "0xC0,0x99", p));
 });
 
 test("records, value matching and lines, directly", () => {

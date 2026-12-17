@@ -227,7 +227,8 @@ export const TOOLS = [
 		    "A group of registries (dns-parameters) lists the " +
 		    "registries in it; name one with # (dns-parameters#" +
 		    "dns-parameters-4). Give value to find the records for a " +
-		    "codepoint, by number (13, 0x0d, inside ranges such as " +
+		    "codepoint, by number (13, 0x0d, the TLS form 0x13,0x01, " +
+		    "inside ranges such as " +
 		    "5-253) or by name or mnemonic (HTTPS, ECDSAP256SHA256), " +
 		    "across a whole group if no registry is named; give match " +
 		    "to find records containing some text. Use it to check " +

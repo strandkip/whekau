@@ -206,8 +206,8 @@ export class Upstream {
 	}
 }
 
-const budgetMessage = "whēkau has made as many requests to the IETF " +
-    "this hour as it allows itself; try again later";
+const budgetMessage = "whēkau has made as many requests to the IETF's " +
+    "and IANA's servers this hour as it allows itself; try again later";
 
 export function checkUrl(url: string): URL {
 	const u = new URL(url);

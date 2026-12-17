@@ -9,9 +9,10 @@ before changing behaviour.
 
 A remote MCP server on Cloudflare Workers that reads the IETF's public
 sources for agents: drafts and RFCs, diffs, history, working groups,
-bibxml for kramdown-rfc, and idnits; and IANA's protocol registries. The maintainer works in the IETF:
-get draft names, revisions, states and reference anchors exactly as
-Datatracker and kramdown-rfc have them.
+bibxml for kramdown-rfc, and idnits; and IANA's protocol registries.
+The maintainer works in the IETF: get draft names, revisions, states
+and reference anchors exactly as Datatracker and kramdown-rfc have
+them.
 
 ## Layout
 
