@@ -1,6 +1,6 @@
 {
   "name": "whekau",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A remote MCP server that reads the IETF's documents for agents, on Cloudflare Workers",
   "license": "ISC",

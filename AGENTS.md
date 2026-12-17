@@ -9,7 +9,8 @@ before changing behaviour.
 
 A remote MCP server on Cloudflare Workers that reads the IETF's public
 sources for agents: drafts and RFCs, diffs, history, working groups,
-bibxml for kramdown-rfc, and idnits; and IANA's protocol registries.
+bibxml for kramdown-rfc, and idnits; and IANA's protocol registries
+and root zone database.
 The maintainer works in the IETF: get draft names, revisions, states
 and reference anchors exactly as Datatracker and kramdown-rfc have
 them.
@@ -29,7 +30,9 @@ them.
   idnits 2 engine; `src/idnits3.ts` is the only file that imports
   idnits3, so the tests never load it.
 - `src/iana.ts`: `iana_search` and `iana_registry` (decision 0005).
-  `src/xml.ts`: the small XML reader they use.
+  `src/xml.ts`: the small XML reader they use. `src/tld.ts`:
+  `iana_tld`, from rdap.iana.org and the root zone database's index
+  (decision 0006).
 - `src/mcp.ts`: the MCP methods and tool definitions. `src/app.ts`:
   HTTP, the limiters, the body limit. `src/page.ts`: the front page.
 - `src/limits.ts`: every limit, and `src/config.ts`: the
@@ -40,8 +43,8 @@ them.
 
 ## Rules learnt so far
 
-- Every fetch goes through `Upstream`, to the five IETF hosts and
-  www.iana.org alone.
+- Every fetch goes through `Upstream`, to the five IETF hosts,
+  www.iana.org and rdap.iana.org alone.
   Nothing a client sends becomes a host or a path of its own: names
   are checked against patterns first. Keep it that way, so that
   whēkau cannot be used as a proxy.

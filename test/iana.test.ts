@@ -182,6 +182,14 @@ test("the index of registries", () => {
 	      groupTitle: "Example Ports" }]);
 });
 
+test("the index's entities are decoded once", () => {
+	const e = parseIndex("<tr class=\"dtable__group\"><td>G &amp;lt;x&amp;gt;" +
+	    "</td></tr><div class=\"reg-title\"><a href=\"/assignments/g\">" +
+	    "T &amp;amp; &lt;U&gt;</a>");
+	assert.equal(e[0].groupTitle, "G &lt;x&gt;");
+	assert.equal(e[0].title, "T &amp; <U>");
+});
+
 test("iana_search", async () => {
 	const out = await search(ctx(ianaWorld()), { query: "Example  FLAGS" });
 	assert.match(out, /^1 of 4 IANA registries match:\n\nexample-parameters#gadgets  Example Gadget Flags  \(Example Parameters & Things\)\n/);

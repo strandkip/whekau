@@ -51,6 +51,8 @@ const TOOLS: [string, string][] = [
 	    "their titles"],
 	["iana_registry", "an IANA registry as published now, or the " +
 	    "records for a codepoint in it"],
+	["iana_tld", "a TLD's record in IANA's root zone database, or TLDs " +
+	    "by type, status or manager"],
 ];
 
 function limitsText(l: Limits | ConfigError): string[] {
@@ -65,8 +67,8 @@ function limitsText(l: Limits | ConfigError): string[] {
 }
 
 const SOURCES = "It reads datatracker.ietf.org, www.ietf.org, " +
-    "www.rfc-editor.org, bib.ietf.org, author-tools.ietf.org and " +
-    "www.iana.org, and " +
+    "www.rfc-editor.org, bib.ietf.org, author-tools.ietf.org, " +
+    "www.iana.org and rdap.iana.org, and " +
     "says in each request that it is whēkau and where its source is. " +
     "It is not run by the IETF or IANA.";
 
@@ -77,7 +79,7 @@ export function aboutText(version: string, host: string,
 
 A remote MCP server that reads the IETF's documents for agents: drafts
 and RFCs, diffs, histories, working groups, bibxml references, and
-idnits; and IANA's protocol registries.
+idnits; and IANA's protocol registries and root zone database.
 
 Endpoint:  POST https://${host}/mcp
 Protocol:  MCP Streamable HTTP, stateless, JSON responses
@@ -140,7 +142,8 @@ footer { margin-top: 3rem; font-size: .9rem; }
 <h1>whēkau</h1>
 <p>A remote MCP server that reads the IETF's documents for agents:
 drafts and RFCs, diffs, histories, working groups, bibxml references,
-and idnits; and IANA's protocol registries. Named after the laughing owl, last seen in 1914.</p>
+and idnits; and IANA's protocol registries and root zone database.
+Named after the laughing owl, last seen in 1914.</p>
 <h2>Using it</h2>
 <p>Add <code>${esc(endpoint)}</code> to your MCP client as a remote
 server. It needs no authentication.</p>

@@ -79,9 +79,10 @@ export function parseRegistry(v: unknown): { group: string; id: string | null } 
 }
 
 function decode(s: string): string {
-	return s.replace(/&amp;/g, "&").replace(/&lt;/g, "<")
-	    .replace(/&gt;/g, ">").replace(/&quot;/g, "\"")
-	    .replace(/&#0*39;|&#x0*27;/gi, "'").trim();
+	/* &amp; last, so that "&amp;lt;" stays "&lt;". */
+	return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+	    .replace(/&quot;/g, "\"").replace(/&#0*39;|&#x0*27;/gi, "'")
+	    .replace(/&amp;/g, "&").trim();
 }
 
 /* Reads the index of registries out of the /protocols page. */
