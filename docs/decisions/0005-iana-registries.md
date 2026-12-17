@@ -1,6 +1,6 @@
 # 0005. IANA's protocol registries
 
-- **Status:** Proposed (asked for by Joe, 17 December 2026)
+- **Status:** Accepted (asked for by Joe, and merged by him, 17 December 2026)
 - **Recorded:** 17 December 2026
 
 ## Why

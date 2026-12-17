@@ -28,6 +28,7 @@
 
 import { ConfigError } from "./config.ts";
 import { registry, search } from "./iana.ts";
+import { tld } from "./tld.ts";
 import { DiffTooBig } from "./diff.ts";
 import type { Limits } from "./limits.ts";
 import { InputError } from "./names.ts";
@@ -36,7 +37,7 @@ import { type Args, type Ctx, bibxml, diff, doc, groupTool,
     history } from "./tools.ts";
 import { type Upstream, UpstreamError } from "./upstream.ts";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26",
     "2024-11-05"];
@@ -49,7 +50,9 @@ const INSTRUCTIONS = "whēkau reads the IETF's documents for you: drafts " +
     "build needs (ietf_bibxml), and idnits, run here, on a draft in the " +
     "archive or one you pass in (ietf_nits). It also reads IANA's " +
     "protocol registries: find one by title with iana_search, then " +
-    "read it, or look up a codepoint in it, with iana_registry. Long " +
+    "read it, or look up a codepoint in it, with iana_registry; and " +
+    "the root zone database, a TLD's delegation record or TLDs by " +
+    "type, status or manager, with iana_tld. Long " +
     "answers come back a " +
     "piece at a time: ask again with the offset each answer gives.";
 
@@ -252,6 +255,32 @@ export const TOOLS = [
 		annotations: readOnly("IANA registry"),
 	},
 	{
+		name: "iana_tld",
+		title: "IANA root zone database",
+		description: "A top-level domain's record in IANA's root zone " +
+		    "database: type and status, manager, administrative and " +
+		    "technical contacts, name servers with their addresses, " +
+		    "DS records, dates and the registry's website and RDAP " +
+		    "server. Give tld (com, .nl, рф, xn--p1ai). Or give query " +
+		    "to list TLDs whose name, type (Generic, Country Code, " +
+		    "Special Use, Test), status (Active, Retired, Reserved) or " +
+		    "manager contains every word.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				tld: { type: "string", description: "One TLD, as " +
+				    "a U-label or an A-label." },
+				query: { type: "string", description: "Words to " +
+				    "find TLDs by, instead of tld." },
+				limit: { type: "integer", description: "With " +
+				    "query: at most this many TLDs, 1 to 2000. " +
+				    "Default 50." },
+			},
+			additionalProperties: false,
+		},
+		annotations: readOnly("IANA root zone database"),
+	},
+	{
 		name: "ietf_nits",
 		title: "idnits",
 		description: "Check a draft with idnits3, the IETF's nits " +
@@ -339,6 +368,7 @@ const RUN: { [name: string]: (ctx: Ctx, a: Args, e: Engine | null) =>
 	ietf_nits: (c, a, e) => nits(c, a, e),
 	iana_search: (c, a) => search(c, a),
 	iana_registry: (c, a) => registry(c, a),
+	iana_tld: (c, a) => tld(c, a),
 };
 
 async function callTool(params: unknown, cc: CallContext) {

@@ -47,6 +47,7 @@ export const HOSTS = [
 	"bib.ietf.org",
 	"author-tools.ietf.org",
 	"www.iana.org",
+	"rdap.iana.org",
 ];
 
 /* How long things are kept at the edge, in seconds. */

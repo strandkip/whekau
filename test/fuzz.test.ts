@@ -29,6 +29,7 @@
 import assert from "node:assert/strict";
 import { matchesValue, parseIndex, parseRegistry, recordLine } from "../src/iana.ts";
 import { XmlError, parseXml } from "../src/xml.ts";
+import { parseTld, parseTldIndex, renderTld } from "../src/tld.ts";
 import { test } from "node:test";
 import { unified, wdiffText } from "../src/diff.ts";
 import { InputError, anchorUrl, checkAcronym, parseDoc } from
@@ -141,5 +142,27 @@ test("IANA names, the index and the XML reader throw only their own errors", () 
 		} catch (e) {
 			assert.ok(e instanceof XmlError, `${JSON.stringify(x)}: ${String(e)}`);
 		}
+	}
+});
+
+test("TLD names, the TLD index and RDAP records never escape", () => {
+	for (let i = 0; i < N; i++) {
+		const s = junk();
+		onlyInput(() => {
+			const t = parseTld(s);
+			assert.ok(/^[a-z0-9-]{1,63}$/.test(t), JSON.stringify(s));
+		}, JSON.stringify(s));
+		for (const t of parseTldIndex(`<tr><td><a href="/domains/root/db/` +
+		    `${s}">${junk()}</a></td><td>${junk()}</td><td>x</td>` +
+		    `<td>${junk()}</td></tr>`))
+			assert.ok(/^[a-z0-9-]+$/.test(t.alabel));
+		/* Any JSON at all renders without throwing. */
+		const v: unknown[] = [null, 1, "x", [], {}, { entities: [junk()] },
+		    { nameservers: [{ ipAddresses: junk() }] },
+		    { secureDNS: { dsData: [{ keyTag: junk() }] } },
+		    { events: [{ eventDate: junk() }] },
+		    { entities: [{ roles: ["technical"], vcardArray: ["vcard",
+		    [[junk(), junk(), "text", junk()]]] }] }];
+		renderTld(null, "example", v[Math.floor(rnd() * v.length)]);
 	}
 });

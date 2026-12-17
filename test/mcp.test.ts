@@ -60,7 +60,7 @@ test("tools/list names every tool once, each with a schema", async () => {
 	const tools = r.result?.tools as typeof TOOLS;
 	assert.deepEqual(tools.map((t) => t.name), ["ietf_doc", "ietf_diff",
 	    "ietf_history", "ietf_group", "ietf_bibxml", "iana_search",
-	    "iana_registry", "ietf_nits"]);
+	    "iana_registry", "iana_tld", "ietf_nits"]);
 	for (const t of tools) {
 		assert.equal(t.inputSchema.additionalProperties, false);
 		assert.equal(t.annotations.readOnlyHint, true);

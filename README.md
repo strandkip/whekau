@@ -4,11 +4,12 @@ A remote [MCP](https://modelcontextprotocol.io) server that helps
 agents work on IETF documents. It reads drafts and RFCs at any
 revision, diffs them, follows their history and their working groups,
 resolves the references a kramdown-rfc build needs, runs idnits, and
-reads IANA's protocol registries. It runs on Cloudflare Workers.
+reads IANA's protocol registries and root zone database. It runs on
+Cloudflare Workers.
 
 Agents in cloud sandboxes often cannot reach datatracker.ietf.org or
-www.iana.org, and
-those that can end up scraping pages meant for people. An MCP
+www.iana.org, and those that can end up scraping pages meant for
+people. An MCP
 connector is reached from outside the sandbox, so whēkau can ask the
 IETF on their behalf and hand back text an agent can use.
 
@@ -27,13 +28,15 @@ Its call was said to sound like mad laughter.
 | `ietf_nits` | The IETF's [idnits3](https://github.com/ietf-tools/idnits) on a draft in the archive, or on one passed in that has not been submitted yet. The older idnits 2, from author-tools, on request. |
 | `iana_search` | IANA's protocol registries found by words in their titles (`dnssec algorithm`, `edns option`), with the names `iana_registry` takes. |
 | `iana_registry` | An IANA registry as published now: references, registration rules, experts, notes and records. It can also find the records for a codepoint, by number (inside ranges too) or by name (`13`, `0x0d`, `HTTPS`, `MLDSA44`), in one registry or across a group. |
+| `iana_tld` | A TLD's record in IANA's root zone database: type, status, manager, contacts, name servers, DS records, dates, the registry's website and RDAP server. Or TLDs found by name, type, status or manager. |
 
 Everything comes from the IETF's and IANA's own public sources:
 Datatracker, the draft archive at www.ietf.org, the RFC Editor,
-bib.ietf.org, author-tools and www.iana.org. Nothing else can be
-reached through it. The design and its reasons are in
+bib.ietf.org, author-tools, www.iana.org and rdap.iana.org. Nothing
+else can be reached through it. The design and its reasons are in
 [docs/decisions/0002-design.md](docs/decisions/0002-design.md), and
-for IANA in [0005](docs/decisions/0005-iana-registries.md).
+for IANA in [0005](docs/decisions/0005-iana-registries.md) and
+[0006](docs/decisions/0006-root-zone-database.md).
 
 Not yet: searching the mailing list archives. See the design for why,
 and for the ways in that it names for later.
