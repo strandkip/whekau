@@ -171,6 +171,18 @@ test("every message in a batch counts against the limit", async () => {
 	assert.equal(spent.status, 429);
 	assert.equal(spent.headers.get("retry-after"), "60");
 	assert.equal(w.asked.length, before);
+
+	/*
+	 * Near the limit: a batch goes if its first message leaves any
+	 * allowance, and may then pass the limit; if not, it is refused.
+	 */
+	const near = counting(120);
+	near.used = 118;
+	assert.equal((await send(3, near)).status, 200);
+	assert.equal(near.used, 121);
+	near.used = 119;
+	assert.equal((await send(3, near)).status, 429);
+	assert.equal(near.used, 120);
 });
 
 async function text(r: Response): Promise<string[]> {
