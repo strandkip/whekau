@@ -33,6 +33,12 @@
 /* Requests to /mcp per client address, per minute (LIMITER). */
 export const REQUESTS_PER_MINUTE = 120;
 
+/*
+ * Messages in one JSON-RPC batch. Each counts as a request against
+ * REQUESTS_PER_MINUTE.
+ */
+export const BATCH_MAX = 20;
+
 /* ietf_nits calls per client address, per minute (NITS_LIMITER). */
 export const NITS_PER_MINUTE = 6;
 

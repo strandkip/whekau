@@ -126,6 +126,53 @@ test("the per-client limit", async () => {
 	assert.deepEqual(l.keys, ["192.0.2.1", "192.0.2.1"]);
 });
 
+test("every message in a batch counts against the limit", async () => {
+	/* Counts as Workers' own limiter does: allowed while below. */
+	const counting = (limit: number) => {
+		const l = { used: 0, async limit(o: { key: string;
+		    delta?: number }) {
+			if (l.used >= limit)
+				return { success: false };
+			l.used += o.delta ?? 1;
+			return { success: true };
+		} };
+		return l;
+	};
+	const w = draftWorld();
+	const send = (n: number, LIMITER: ReturnType<typeof counting>) =>
+	    handleRequest(post(Array.from({ length: n }, () =>
+	    call("ietf_doc", { name: NAME }))), { LIMITER }, plat(w));
+	const l = counting(120);
+	assert.equal((await send(1, l)).status, 200);
+	assert.equal(l.used, 1);
+	assert.equal((await send(20, l)).status, 200);
+	assert.equal(l.used, 21);
+
+	/* An empty batch is an error, and counts as one request. */
+	const empty = await send(0, l);
+	assert.equal((await empty.json() as { error: { code: number } })
+	    .error.code, -32600);
+	assert.equal(l.used, 22);
+
+	/*
+	 * Too long a batch is refused whole, and fetches nothing. It counts
+	 * as one request, counted before it was read.
+	 */
+	const before = w.asked.length;
+	assert.ok(before > 0);
+	const l21 = counting(120);
+	const long = await send(21, l21);
+	assert.equal(long.status, 400);
+	assert.match(await long.text(), /at most 20 messages in a batch/);
+	assert.equal(l21.used, 1);
+
+	/* So is one whose client has nothing left after its first. */
+	const spent = await send(2, counting(1));
+	assert.equal(spent.status, 429);
+	assert.equal(spent.headers.get("retry-after"), "60");
+	assert.equal(w.asked.length, before);
+});
+
 async function text(r: Response): Promise<string[]> {
 	const j = await r.json() as unknown;
 	const list = Array.isArray(j) ? j : [j];
