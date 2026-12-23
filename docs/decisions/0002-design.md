@@ -69,7 +69,12 @@ agent in a loop could make whēkau look like an attack on them.
 - Per client address, enforced by Workers' rate limiting bindings: 120
   requests a minute to `/mcp`, 6 `ietf_nits` and 6 `ietf_diff` calls a
   minute, and one `ietf_nits` per request, so a batch cannot multiply
-  it.
+  it. A JSON-RPC batch holds at most 20 messages, and each counts as a
+  request (23 December 2026; it had counted as one). The first is
+  counted before the body is read, so a request that is then refused
+  still counts as one. The rest are charged through the binding's
+  `delta`, which allows a call while the count is below the limit, even
+  if `delta` takes it past.
 - For the whole service: 5,000 fetches an hour from the IETF, counted
   in a Durable Object (`src/counter.ts`), taken 20 at a time so that
   most fetches cost no round trip to it. An online `ietf_nits` takes
