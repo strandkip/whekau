@@ -51,6 +51,14 @@ since their threads grow. Everything counts against the hourly budget.
   `query`. The API searches one public list at a time, takes an
   Elasticsearch query string and a start date, and returns full
   messages.
+- **Meanwhile, the agent's own web search.** A search such as
+  `site:mailarchive.ietf.org dnsop "NSEC3 iterations"` returns links
+  to messages, which `ietf_mail` reads as they are, so its description
+  suggests it (Joe, 27 December 2026). whēkau does not call a search
+  engine itself: that would mean scraping one against its terms or
+  paying for an API. Search engines index part of the archive, late,
+  and show their top results, so this finds where something was
+  discussed, but cannot show that nothing was.
 - **IMAP at imap.ietf.org** (RFC 7017). The name still points at
   Azure, so a Worker could reach it. It would mean writing and fuzzing
   an IMAP client, and its SEARCH on mailboxes of tens of thousands of

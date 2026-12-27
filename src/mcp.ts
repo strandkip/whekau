@@ -294,7 +294,12 @@ export const TOOLS = [
 		    "message: its headers, its text as the archive decoded it, " +
 		    "attachments, and its thread. Give find_list to find lists " +
 		    "by name. There is no search of messages' text: the " +
-		    "archive's search is closed to robots.",
+		    "archive's search is closed to robots. To find messages " +
+		    "by what they say, use your own web search, with " +
+		    "site:mailarchive.ietf.org/arch/msg/LIST and the words, " +
+		    "and give the links it finds as message. Search engines " +
+		    "index only some of the archive, so finding nothing " +
+		    "there does not mean nothing was said.",
 		inputSchema: {
 			type: "object",
 			properties: {
