@@ -169,6 +169,7 @@ test("a month by date", async () => {
 	    view: "date" });
 	assert.match(t, /^testing, November 2026, by date, /);
 	assert.match(t, /Other months: older 2026-10, newer 2026-12\./);
+	assert.match(t, /To read one, give its ID as message with list testing, or https:\/\/mailarchive\.ietf\.org\/arch\/msg\/testing\/ID\/\./);
 	assert.match(t, /3 messages, as ID, subject and author, newest first:/);
 	assert.match(t, /Nov 20 2026\n  Ccc3  \[Testing\] Re: The plan & the <rest>  \(B\. Person\)\n  Bbb2 /);
 	assert.match(t, /Nov 02 2026\n  Aaa1  \[Testing\] The plan  \(A\. Example\)/);
@@ -238,7 +239,8 @@ test("lists that are missing, private or not what they seem", async () => {
 	const w = new World()
 	    .set(`${STATIC}/thread/2026-11/`, { status: 403, body: "no" })
 	    .set(`${STATIC}/thread/2026-10/`, "<html>something else</html>")
-	    .set(`${STATIC}/thread/2026-09/`, { status: 418, body: "?" });
+	    .set(`${STATIC}/thread/2026-09/`, { status: 418, body: "?" })
+	    .set(`${STATIC}/thread/2026-08/`, { status: 410, body: "gone" });
 	await assert.rejects(run(w, { list: "nosuch", month: "2026-11" }),
 	    /the list nosuch is not in the archive/);
 	await assert.rejects(run(w, { list: "testing", month: "2026-11" }),
@@ -247,6 +249,8 @@ test("lists that are missing, private or not what they seem", async () => {
 	    /changed shape/);
 	await assert.rejects(run(w, { list: "testing", month: "2026-09" }),
 	    /HTTP 418/);
+	await assert.rejects(run(w, { list: "testing", month: "2026-08" }),
+	    /the list testing has been removed from the archive/);
 });
 
 test("this month is kept for minutes, past months for a day", async () => {

@@ -435,6 +435,8 @@ async function month(ctx: Ctx, a: Args): Promise<string> {
 		out.push(`None of its ${ix.entries.length} messages has every ` +
 		    "word in its subject or author.");
 	else {
+		out.push(`To read one, give its ID as message with list ${list}, ` +
+		    `or ${MAILARCH}/arch/msg/${list}/ID/.`, "");
 		out.push(match !== null ? `${entries.length} of ` +
 		    `${ix.entries.length} messages match, as ID, subject and ` +
 		    "author:" : `${entries.length} messages, as ID, subject and ` +
