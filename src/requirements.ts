@@ -82,8 +82,7 @@ export function sentences(para: string): string[] {
 export function requirements(text: string, levels?: Level[]):
     Requirements {
 	const plain = unpaginate(text);
-	const bcp14 = /\bBCP\s*14\b|\[RFC\s?2119\]|\[RFC\s?8174\]|\bRFC\s?2119\b/
-	    .test(plain);
+	const bcp14 = /\bBCP\s*14\b|\bRFC\s?(?:2119|8174)\b/.test(plain);
 	const lines = plain.split("\n");
 	let section = "";
 	let seenBody = false;

@@ -102,6 +102,20 @@ test("requirements: sentences with key words, and their sections", () => {
 	const old = requirements("1.  Intro\n\n   It MUST work.\n");
 	assert.equal(old.bcp14, false);
 	assert.equal(old.items.length, 1);
+	/* Any of the ways a document cites BCP 14 counts. */
+	for (const cite of ["BCP14", "BCP 14", "[RFC2119]", "RFC 2119",
+	    "[RFC8174]", "RFC 8174"])
+		assert.equal(requirements(`1.  Intro\n\n   See ${cite}.\n`).bcp14,
+		    true, cite);
+	assert.equal(requirements("1.  Intro\n\n   See RFC 81745.\n").bcp14,
+	    false);
+	/* A table of contents in column 0, as older RFCs have, holds no
+	 * requirements; the sections that follow are found as usual. */
+	const toc = requirements("1.  INTRODUCTION ........ 1\n" +
+	    "2.  PROTOCOL ............ 2\n\n1.  INTRODUCTION\n\n   Words.\n\n" +
+	    "2.  PROTOCOL\n\n   It SHOULD work.\n");
+	assert.deepEqual(toc.items.map((x) => [x.section, x.text]),
+	    [["2", "It SHOULD work."]]);
 });
 
 test("ietf_doc: requirements, whole or for a section", async () => {
