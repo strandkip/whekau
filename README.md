@@ -110,7 +110,8 @@ The ISC licence does not cover the Strandkip artwork in `public/`
 [LICENCE.artwork](LICENCE.artwork). Do not use it without permission,
 and remove or replace it if you run whēkau yourself. It is copied
 unchanged from strandkip/private, `graphics/`: Robot Herding's icon,
-avatar and its PNGs.
+avatar and its PNGs. The Poppins fonts are subsets of the originals,
+under the SIL Open Font License in `public/Poppins-OFL.txt`.
 
 This repository follows the
 [Strandkip conventions](https://github.com/strandkip/conventions),

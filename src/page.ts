@@ -22,9 +22,12 @@
 /*
  * The front page, in two forms: plain text for programs, and HTML for
  * people with browsers. Nothing is loaded from anywhere else, and
- * there is no script. Workers serves the Strandkip icon and the
- * favicons from public/ as static assets; they are Joe Abley's, all
- * rights reserved (LICENCE.artwork), not ISC.
+ * there is no script. Workers serves the Strandkip icon, the
+ * favicons and Poppins from public/ as static assets. The artwork is
+ * Joe Abley's, all rights reserved (LICENCE.artwork), not ISC.
+ *
+ * The layout follows korimako's, so that Strandkip's MCP servers look
+ * alike to people: keep the two in step.
  */
 
 import type { ConfigError } from "./config.ts";
@@ -56,6 +59,30 @@ const TOOLS: [string, string][] = [
 	["iana_tld", "a TLD's record in IANA's root zone database, or TLDs " +
 	    "by type, status or manager"],
 ];
+
+/*
+ * Strandkip's MCP servers, listed on each one's front page in place
+ * of a central index. Keep this list the same in each of them.
+ */
+export const SERVERS: { name: string; host: string; about: string }[] = [
+	{ name: "korimako", host: "korimako.mcp.strandkip.nl",
+	    about: "DNS for agents: queries like dig, and delegation audits" },
+	{ name: "whēkau", host: "whekau.mcp.strandkip.nl",
+	    about: "the IETF's documents and IANA's registries, for agents" },
+];
+
+function serversText(self: string): string {
+	return SERVERS.map((x) => `  ${x.name}${x.name === self ?
+	    " (this one)" : ""}: ${x.about}\n    https://${x.host}/mcp`)
+	    .join("\n");
+}
+
+function serversHtml(self: string): string {
+	return SERVERS.map((x) => x.name === self ?
+	    `<li><strong>${esc(x.name)}</strong> (this one): ${esc(x.about)}` +
+	    "</li>" : `<li><a href="https://${x.host}/">${esc(x.name)}</a>: ` +
+	    `${esc(x.about)}</li>`).join("\n");
+}
 
 function limitsText(l: Limits | ConfigError): string[] {
 	const out = [`${REQUESTS_PER_MINUTE} requests a minute, ` +
@@ -97,12 +124,21 @@ registries for an hour.
 
 ${SOURCES}
 
+Strandkip's MCP servers:
+${serversText("whēkau")}
+
 Problems and suggestions: open an issue or a pull request at
 ${ISSUES}, or send e-mail to ${CONTACT}.
 
 Source, licence (ISC) and the AI-assistance disclosure:
 ${SOURCE}
 `;
+}
+
+/* A description as a sentence; names that are lower case stay so. */
+function sentence(s: string): string {
+	return /^(?:bibxml|idnits)/.test(s) ? s :
+	    s.replace(/^./, (c) => c.toUpperCase());
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -117,64 +153,129 @@ export function aboutHtml(version: string, host: string,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>whēkau: the IETF's documents, for agents</title>
-<meta name="description" content="A remote MCP server that reads the IETF's documents for agents.">
-<link rel="alternate" type="text/plain" href="/" title="Plain text, for programs">
+<meta name="description" content="A remote MCP server that reads the IETF's documents and IANA's registries for agents.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/plain" href="/" title="Plain text, for programs">
 <style>
-:root { --navy: #2B4459; --coral: #FF7A5C; --coral-dark: #E8593C;
-  --gull: #EEF3F6; --bg: #FFFFFF; --text: #22323F; --heading: var(--navy);
-  --card: var(--gull); --accent: var(--coral-dark); color-scheme: light dark; }
+@font-face { font-family: Poppins; font-weight: 700; font-display: swap;
+  src: url(/poppins-bold.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 600; font-display: swap;
+  src: url(/poppins-semibold.woff2) format("woff2"); }
+:root {
+  --navy: #2B4459; --slate: #3F6079; --coral: #FF7A5C;
+  --coral-dark: #E8593C; --gull: #EEF3F6;
+  --bg: #FFFFFF; --text: #22323F; --muted: #5C7C93; --heading: var(--navy);
+  --card: var(--gull); --rule: var(--coral); --accent: var(--coral-dark);
+  --code-bg: var(--navy); --code-text: var(--gull);
+  color-scheme: light dark;
+}
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #17242F; --text: #DCE5EB; --heading: var(--gull);
-    --card: #213342; --accent: var(--coral); } }
+  :root { --bg: #17242F; --text: #DCE5EB; --muted: #93A9B9;
+    --heading: var(--gull); --card: #213342; --accent: var(--coral);
+    --code-bg: #0F1820; }
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
 body { margin: 0 auto; max-width: 46rem; padding: 2.5rem 1rem 3rem;
   color: var(--text); background: var(--bg);
-  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-h1, h2 { color: var(--heading); line-height: 1.2; }
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif; }
 header { display: flex; align-items: center; gap: 1.25rem; }
 header img { width: 132px; height: auto; flex: none; }
+h1, h2 { font-family: Poppins, system-ui, sans-serif; color: var(--heading);
+  line-height: 1.2; }
+h1 { font-size: 3rem; font-weight: 700; margin: 0;
+  padding-bottom: .3rem; border-bottom: 3px solid var(--rule);
+  display: inline-block; }
+.tagline { margin: .5rem 0 0; font-family: Poppins, system-ui, sans-serif;
+  font-weight: 600; font-size: .85rem; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--accent); }
+h2 { font-size: 1.3rem; font-weight: 600; margin: 2.5rem 0 .75rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--accent); text-underline-offset: 2px; }
+code { font: .92em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas,
+  monospace; }
+.endpoint { display: block; padding: .9rem 1.1rem; border-radius: 10px;
+  background: var(--code-bg); color: var(--code-text);
+  overflow-wrap: anywhere; user-select: all; font-size: 1rem; }
+.tools { display: grid; gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.tool { background: var(--card); border-radius: 12px; padding: 1.1rem 1.2rem;
+  border-top: 4px solid var(--coral); }
+.tool h3 { margin: 0 0 .4rem; font-size: 1.05rem; color: var(--heading); }
+.tool p { margin: 0; font-size: .95rem; }
+ul { padding-left: 1.2rem; margin: 0 0 1rem; }
+li { margin: .25rem 0; }
+.small { font-size: .9rem; color: var(--muted); }
+footer { margin-top: 3rem; padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+  font-size: .9rem; color: var(--muted); }
 @media (max-width: 30rem) {
   header { flex-direction: column; align-items: flex-start; gap: .5rem; }
-  header img { width: 96px; } }
-h1 { font-size: 2.6rem; margin: 0; padding-bottom: .3rem;
-  border-bottom: 3px solid var(--coral); display: inline-block; }
-h2 { font-size: 1.25rem; margin: 2.2rem 0 .6rem; }
-a { color: var(--accent); }
-code { background: var(--card); padding: .1rem .35rem; border-radius: 4px; }
-dt { font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
-dd { margin: 0 0 .7rem 1.2rem; }
-footer { margin-top: 3rem; font-size: .9rem; }
+  header img { width: 96px; }
+  h1 { font-size: 2.4rem; }
+}
 </style>
 </head>
 <body>
 <header>
 <img src="/strandkip.svg" alt="The Strandkip gull in a straw hat, herding three small robots" width="240" height="220">
+<div>
 <h1>whēkau</h1>
+<p class="tagline">The IETF's documents, for agents</p>
+</div>
 </header>
-<p>A remote MCP server that reads the IETF's documents for agents:
-drafts and RFCs, diffs, histories, working groups, bibxml references,
-and idnits; and IANA's protocol registries and root zone database.
-Named after the laughing owl, last seen in 1914.</p>
-<h2>Using it</h2>
-<p>Add <code>${esc(endpoint)}</code> to your MCP client as a remote
-server. It needs no authentication.</p>
+
+<h2>What it is</h2>
+<p>A remote <a href="https://modelcontextprotocol.io">MCP</a> server that
+reads the IETF's documents for agents: drafts at any revision and RFCs,
+diffs, histories, working groups, bibxml references and idnits; and
+IANA's protocol registries and root zone database. Agents in cloud
+sandboxes often cannot reach the IETF or IANA themselves, so they end up
+asking a person to look something up. whēkau looks on their behalf.</p>
+
+<h2>Connect</h2>
+<p>Add this URL to your MCP client as a remote server. It speaks
+Streamable HTTP and needs no authentication.</p>
+<code class="endpoint">${esc(endpoint)}</code>
+
 <h2>Tools</h2>
-<dl>
-${TOOLS.map(([n, d]) => `<dt>${n}</dt><dd>${esc(d)}</dd>`).join("\n")}
-</dl>
+<div class="tools">
+${TOOLS.map(([n, d]) => `<div class="tool">
+<h3><code>${n}</code></h3>
+<p>${esc(sentence(d))}.</p>
+</div>`).join("\n")}
+</div>
+
 <h2>Limits and privacy</h2>
-<p>${limitsText(l).map(esc).join(". ")}. Nothing about the requests is
-logged or kept. Public IETF documents are cached at Cloudflare's edge
-for up to a week, IANA's registries for an hour.</p>
-<p>${esc(SOURCES)}</p>
+<ul>
+${limitsText(l).map((x) => `<li>${esc(sentence(x))}.</li>`).join("\n")}
+<li>Nothing about the requests is logged or kept. Public IETF documents
+are cached at Cloudflare's edge for up to a week, IANA's registries for
+an hour.</li>
+</ul>
+<p class="small">${esc(SOURCES)}</p>
+
 <h2>Problems and suggestions</h2>
-<p>Open an issue or a pull request at
-<a href="${ISSUES}">${ISSUES}</a>, or send e-mail to
-<a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
-<footer>whēkau ${esc(version)}. <a href="${SOURCE}">Source</a>, under
-the ISC licence, written mostly with an AI model.</footer>
+<p>If it doesn't seem to work, or you have an idea, open an
+<a href="${ISSUES}">issue</a> or a pull request on GitHub, or send
+e-mail to <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
+
+<h2>Strandkip's MCP servers</h2>
+<ul>
+${serversHtml("whēkau")}
+</ul>
+
+<footer>
+<p>whēkau ${esc(version)}. The whēkau, or laughing owl, was a New Zealand
+bird, last seen in 1914.</p>
+<p>Written mostly by AI coding agents, with a human herding them.
+<a href="${SOURCE}">Source, ISC licence and the AI-assistance
+disclosure</a>. A Strandkip Robot Herding project; the Strandkip
+artwork is &copy; Joe Abley, all rights reserved.</p>
+</footer>
 </body>
 </html>
 `;
