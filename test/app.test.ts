@@ -21,6 +21,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync, readdirSync } from "node:fs";
 import { type Env, type Platform, handleRequest } from "../src/app.ts";
 import { MAX_BODY } from "../src/limits.ts";
 import type { Engine } from "../src/nits.ts";
@@ -57,13 +58,23 @@ test("the front page, for people and for programs", async () => {
 	assert.match(t, /^whēkau [0-9.]+\n/);
 	assert.match(t, /POST https:\/\/whekau\.test\/mcp/);
 	assert.match(t, /github\.com\/strandkip\/whekau\/issues/);
+	assert.match(t, /korimako: DNS for agents.*\n    https:\/\/korimako\.mcp\.strandkip\.nl\/mcp/);
+	assert.match(t, /whēkau \(this one\)/);
+	assert.doesNotMatch(t, /korimako \(this one\)/);
+	assert.ok(t.indexOf("  korimako:") < t.indexOf("  whēkau (this one)"));
 	assert.match(t, /5,000 requests an hour/);
 	const html = await handleRequest(new Request("https://whekau.test/",
 	    { headers: { accept: "text/html" } }), {}, plat(w));
 	assert.match(html.headers.get("content-security-policy") ?? "",
-	    /default-src 'none'/);
+	    /default-src 'none'.*img-src 'self'/);
 	const h = await html.text();
 	assert.match(h, /<h1>whēkau<\/h1>/);
+	assert.match(h, /<img src="\/strandkip.svg" alt="[^"]+"/);
+	assert.match(h, /<link rel="icon" href="\/favicon.svg"/);
+	assert.match(h, /<a href="https:\/\/korimako.mcp.strandkip.nl\/">korimako<\/a>/);
+	assert.match(h, /<strong>whēkau<\/strong> \(this one\)/);
+	assert.doesNotMatch(h, /href="https:\/\/whekau\.|<strong>korimako/);
+	assert.match(h, /<div class="tool">\n<h3><code>iana_tld<\/code>/);
 	assert.doesNotMatch(h, /<script/i);
 	const head = await handleRequest(new Request("https://whekau.test/",
 	    { method: "HEAD" }), {}, plat(w));
@@ -240,4 +251,30 @@ test("a broken configuration still serves the front page", async () => {
 	const out = await text(await handleRequest(post(call("ietf_doc",
 	    { name: NAME })), env, plat(draftWorld())));
 	assert.match(out[0], /configuration is broken/);
+});
+
+test("public/ holds only the front page's files, each accounted for",
+    async () => {
+	const dir = new URL("../public/", import.meta.url);
+	const files = readdirSync(dir).sort();
+	assert.deepEqual(files, ["Poppins-OFL.txt", "apple-touch-icon.png",
+	    "favicon-32.png", "favicon.svg", "poppins-bold.woff2",
+	    "poppins-semibold.woff2", "strandkip.svg"]);
+	const notice = readFileSync(new URL("../LICENCE.artwork",
+	    import.meta.url), "utf8");
+	const readme = readFileSync(new URL("../README.md", import.meta.url),
+	    "utf8");
+	const html = await (await handleRequest(new Request("https://whekau.test/",
+	    { headers: { accept: "text/html" } }), {}, plat(new World()))).text();
+	for (const f of files) {
+		if (/\.(?:svg|png)$/.test(f)) {
+			assert.ok(notice.includes(`public/${f}`), `${f} in LICENCE.artwork`);
+			assert.ok(readme.includes(`\`${f}\``), `${f} in README.md`);
+		}
+		if (f !== "Poppins-OFL.txt")
+			assert.ok(html.includes(`/${f}`), `${f} used by the page`);
+	}
+	const raw = readFileSync(new URL("../wrangler.jsonc", import.meta.url),
+	    "utf8");
+	assert.match(raw, /"assets": \{ "directory": "\.\/public" \}/);
 });

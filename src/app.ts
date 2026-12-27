@@ -72,6 +72,7 @@ function rpcError(status: number, code: number, message: string,
 }
 
 const CSP = "default-src 'none'; style-src 'unsafe-inline'; " +
+    "img-src 'self'; font-src 'self'; " +
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 export async function handleRequest(req: Request, env: Env,

@@ -104,6 +104,15 @@ bundled into the deployed Worker from npm, not copied into this
 repository. IETF documents and IANA registries are linked and fetched,
 never copied here.
 
+The ISC licence does not cover the Strandkip artwork in `public/`
+(`strandkip.svg`, `favicon.svg`, `favicon-32.png`,
+`apple-touch-icon.png`). That is all rights reserved: see
+[LICENCE.artwork](LICENCE.artwork). Do not use it without permission,
+and remove or replace it if you run whēkau yourself. It is copied
+unchanged from strandkip/private, `graphics/`: Robot Herding's icon,
+avatar and its PNGs. The Poppins fonts are subsets of the originals,
+under the SIL Open Font License in `public/Poppins-OFL.txt`.
+
 This repository follows the
 [Strandkip conventions](https://github.com/strandkip/conventions),
 except where [docs/decisions](docs/decisions/) says otherwise.
