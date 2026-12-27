@@ -22,7 +22,9 @@
 /*
  * The front page, in two forms: plain text for programs, and HTML for
  * people with browsers. Nothing is loaded from anywhere else, and
- * there is no script.
+ * there is no script. Workers serves the Strandkip icon and the
+ * favicons from public/ as static assets; they are Joe Abley's, all
+ * rights reserved (LICENCE.artwork), not ISC.
  */
 
 import type { ConfigError } from "./config.ts";
@@ -117,6 +119,9 @@ export function aboutHtml(version: string, host: string,
 <title>whēkau: the IETF's documents, for agents</title>
 <meta name="description" content="A remote MCP server that reads the IETF's documents for agents.">
 <link rel="alternate" type="text/plain" href="/" title="Plain text, for programs">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 :root { --navy: #2B4459; --coral: #FF7A5C; --coral-dark: #E8593C;
   --gull: #EEF3F6; --bg: #FFFFFF; --text: #22323F; --heading: var(--navy);
@@ -128,6 +133,11 @@ body { margin: 0 auto; max-width: 46rem; padding: 2.5rem 1rem 3rem;
   color: var(--text); background: var(--bg);
   font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 h1, h2 { color: var(--heading); line-height: 1.2; }
+header { display: flex; align-items: center; gap: 1.25rem; }
+header img { width: 132px; height: auto; flex: none; }
+@media (max-width: 30rem) {
+  header { flex-direction: column; align-items: flex-start; gap: .5rem; }
+  header img { width: 96px; } }
 h1 { font-size: 2.6rem; margin: 0; padding-bottom: .3rem;
   border-bottom: 3px solid var(--coral); display: inline-block; }
 h2 { font-size: 1.25rem; margin: 2.2rem 0 .6rem; }
@@ -139,7 +149,10 @@ footer { margin-top: 3rem; font-size: .9rem; }
 </style>
 </head>
 <body>
+<header>
+<img src="/strandkip.svg" alt="The Strandkip gull in a straw hat, herding three small robots" width="240" height="220">
 <h1>whēkau</h1>
+</header>
 <p>A remote MCP server that reads the IETF's documents for agents:
 drafts and RFCs, diffs, histories, working groups, bibxml references,
 and idnits; and IANA's protocol registries and root zone database.

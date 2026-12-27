@@ -13,6 +13,10 @@
 	// (src/config.ts), is set in the dashboard, not here; this keeps
 	// it across deploys.
 	"keep_vars": true,
+	// The front page's icon and favicons, served as static assets
+	// before the Worker runs. Anything not there, "/" included, goes
+	// to the Worker.
+	"assets": { "directory": "./public" },
 	// Per client address. namespace_id is any number unique within the
 	// account. Cloudflare fixes these at deploy time; they must agree
 	// with src/limits.ts, which the front page and error messages

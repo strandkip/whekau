@@ -34,7 +34,9 @@ them.
   `iana_tld`, from rdap.iana.org and the root zone database's index
   (decision 0006).
 - `src/mcp.ts`: the MCP methods and tool definitions. `src/app.ts`:
-  HTTP, the limiters, the body limit. `src/page.ts`: the front page.
+  HTTP, the limiters, the body limit. `src/page.ts`: the front page;
+  its Strandkip icon and favicons are in `public/`, all rights
+  reserved (`LICENCE.artwork`), copied unchanged from strandkip/private.
 - `src/limits.ts`: every limit, and `src/config.ts`: the
   `WHEKAU_CONFIG` dashboard variable that can change some of them.
 - `src/counter.ts`: the Durable Object counting fetches an hour.

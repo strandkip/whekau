@@ -61,9 +61,11 @@ test("the front page, for people and for programs", async () => {
 	const html = await handleRequest(new Request("https://whekau.test/",
 	    { headers: { accept: "text/html" } }), {}, plat(w));
 	assert.match(html.headers.get("content-security-policy") ?? "",
-	    /default-src 'none'/);
+	    /default-src 'none'.*img-src 'self'/);
 	const h = await html.text();
 	assert.match(h, /<h1>whēkau<\/h1>/);
+	assert.match(h, /<img src="\/strandkip.svg" alt="[^"]+"/);
+	assert.match(h, /<link rel="icon" href="\/favicon.svg"/);
 	assert.doesNotMatch(h, /<script/i);
 	const head = await handleRequest(new Request("https://whekau.test/",
 	    { method: "HEAD" }), {}, plat(w));
