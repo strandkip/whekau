@@ -43,7 +43,7 @@ export const VERSION = "0.4.0";
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26",
     "2024-11-05"];
 
-const INSTRUCTIONS = "whēkau reads the IETF's documents for you: drafts " +
+const INSTRUCTIONS = "whēkau reads the IETF for you: drafts " +
     "at any revision and RFCs (ietf_doc), what changed between two " +
     "revisions (ietf_diff), a document's revisions, states and events " +
     "(ietf_history), a working group's people and documents " +
@@ -294,7 +294,15 @@ export const TOOLS = [
 		    "message: its headers, its text as the archive decoded it, " +
 		    "attachments, and its thread. Give find_list to find lists " +
 		    "by name. There is no search of messages' text: the " +
-		    "archive's search is closed to robots.",
+		    "archive's search is closed to robots. To find messages " +
+		    "by what they say, use your own web search, with site: " +
+		    "and the archive's address for the list, such as " +
+		    "site:mailarchive.ietf.org/arch/msg/dnsop/, and the " +
+		    "words; then give the links it finds of the form " +
+		    "https://mailarchive.ietf.org/arch/msg/LIST/ID/ as " +
+		    "message. Search engines " +
+		    "index only some of the archive, so finding nothing " +
+		    "there does not mean nothing was said.",
 		inputSchema: {
 			type: "object",
 			properties: {

@@ -1,7 +1,7 @@
 # whēkau
 
-A remote [MCP](https://modelcontextprotocol.io) server that helps
-agents work on IETF documents. It reads drafts and RFCs at any
+A remote [MCP](https://modelcontextprotocol.io) server that brings
+the IETF to agents. It reads drafts and RFCs at any
 revision, diffs them, follows their history and their working groups,
 resolves the references a kramdown-rfc build needs, runs idnits, reads
 the IETF's mail archive, and reads IANA's protocol registries and root zone database. It runs on
@@ -43,7 +43,10 @@ archive in [0007](docs/decisions/0007-mail-archive.md).
 
 Not yet: searching the text of the mail archive. Its search page is
 closed to robots, and its search API needs a key from the IETF; 0007
-says more.
+says more. Meanwhile, `ietf_mail`'s description tells agents to use
+their own web search, `site:mailarchive.ietf.org/arch/msg/dnsop/`
+and the words for dnsop, and to pass the message links it finds to
+`ietf_mail`.
 
 ## Using it
 
