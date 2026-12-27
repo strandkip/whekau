@@ -3,13 +3,15 @@
 # true: change it in the same pull request as the work that changes it.
 # The keys are described in tools/profile in strandkip/conventions.
 rank: 75
-description: The IETF, for agents. A remote MCP server: drafts at any revision, diffs, history, working groups, bibxml, idnits, the mail archive, IANA registries and the root zone database.
+description: The IETF, for agents. A remote MCP server: drafts at any revision, requirements, errata, IPR disclosures, diffs, history, working groups, bibxml, idnits, the mail archive, IANA registries and the root zone database.
 state: live
 homepage: https://whekau.mcp.strandkip.nl/mcp
 agents: The IETF and IANA, for agents. A remote MCP
-agents: server with ten tools:
+agents: server with twelve tools:
 agents: `ietf_doc` (a draft at any revision, or an RFC, whole or by
-agents: section), `ietf_diff` (two revisions, or a draft and its RFC),
+agents: section, or just its requirements), `ietf_errata` (an
+agents: RFC's errata), `ietf_ipr` (IPR disclosures on a document),
+agents: `ietf_diff` (two revisions, or a draft and its RFC),
 agents: `ietf_history`, `ietf_group` (a working group and its documents),
 agents: `ietf_bibxml` (references for kramdown-rfc), `ietf_nits`
 agents: (idnits3, on a draft in the archive or one passed in),

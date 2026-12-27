@@ -30,6 +30,8 @@ import { ConfigError } from "./config.ts";
 import { registry, search } from "./iana.ts";
 import { tld } from "./tld.ts";
 import { mail } from "./mail.ts";
+import { errata } from "./errata.ts";
+import { ipr } from "./ipr.ts";
 import { DiffTooBig } from "./diff.ts";
 import type { Limits } from "./limits.ts";
 import { InputError } from "./names.ts";
@@ -38,7 +40,7 @@ import { type Args, type Ctx, bibxml, diff, doc, groupTool,
     history } from "./tools.ts";
 import { type Upstream, UpstreamError } from "./upstream.ts";
 
-export const VERSION = "0.4.0";
+export const VERSION = "0.5.0";
 
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26",
     "2024-11-05"];
@@ -49,8 +51,11 @@ const INSTRUCTIONS = "whēkau reads the IETF for you: drafts " +
     "(ietf_history), a working group's people and documents " +
     "(ietf_group), bibxml for the references a kramdown-rfc or xml2rfc " +
     "build needs (ietf_bibxml), idnits, run here, on a draft in the " +
-    "archive or one you pass in (ietf_nits), and the mail archive's " +
-    "lists, months and messages (ietf_mail). It also reads IANA's " +
+    "archive or one you pass in (ietf_nits), an RFC's errata " +
+    "(ietf_errata), the IPR disclosures on a document (ietf_ipr), and " +
+    "the mail archive's lists, months and messages (ietf_mail). " +
+    "ietf_doc can also list a document's requirements, the sentences " +
+    "with BCP 14 key words. It also reads IANA's " +
     "protocol registries: find one by title with iana_search, then " +
     "read it, or look up a codepoint in it, with iana_registry; and " +
     "the root zone database, a TLD's delegation record or TLDs by " +
@@ -81,7 +86,8 @@ export const TOOLS = [
 		description: "Fetch an Internet-Draft at a given revision, or " +
 		    "an RFC, as text or as its XML source, from the IETF's " +
 		    "archive. Without a revision, the latest. Can return one " +
-		    "section by number.",
+		    "section by number, or, with requirements, the sentences " +
+		    "that use BCP 14's key words.",
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -98,6 +104,12 @@ export const TOOLS = [
 				unpaginate: { type: "boolean", description: "Take " +
 				    "out page breaks, headers and footers. Default " +
 				    "false." },
+				requirements: { type: "string",
+				    enum: ["all", "must", "should", "may"],
+				    description: "Instead of the text, each sentence " +
+				    "using BCP 14 key words in capitals (MUST, SHOULD, " +
+				    "MAY and the rest), with its section; must, should " +
+				    "or may keeps that level only. Works with section." },
 				...page,
 			},
 			required: ["name"],
@@ -283,6 +295,54 @@ export const TOOLS = [
 		annotations: readOnly("IANA root zone database"),
 	},
 	{
+		name: "ietf_errata",
+		title: "RFC errata",
+		description: "The errata reported against an RFC, from the " +
+		    "RFC Editor: each with its status (verified, reported, " +
+		    "held for document update, rejected), type, section, " +
+		    "the original and corrected text, and notes. By default " +
+		    "all but the rejected.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				rfc: { type: "string", description: "The RFC: " +
+				    "9110, rfc9110 or RFC 9110." },
+				status: { type: "string", enum: ["open", "verified",
+				    "reported", "held", "rejected", "all"],
+				    description: "open (default) is all but " +
+				    "rejected; held is held for document update." },
+				section: { type: "string", description: "Only " +
+				    "errata in this section and those below it, " +
+				    "such as 4.2." },
+				...page,
+			},
+			required: ["rfc"],
+			additionalProperties: false,
+		},
+		annotations: readOnly("RFC errata"),
+	},
+	{
+		name: "ietf_ipr",
+		title: "IPR disclosures",
+		description: "The IPR disclosures posted against a draft or " +
+		    "an RFC, from Datatracker, under every name the document " +
+		    "has had (the drafts it replaced, and the draft an RFC " +
+		    "came from): holder, date, the patents named, and the " +
+		    "licensing declaration, newest first. Blanket disclosures " +
+		    "that name no document are not included.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				name: { type: "string", description: "A draft " +
+				    "(draft-ietf-tls-esni) or an RFC (rfc8446)." },
+				...page,
+			},
+			required: ["name"],
+			additionalProperties: false,
+		},
+		annotations: readOnly("IPR disclosures"),
+	},
+	{
 		name: "ietf_mail",
 		title: "IETF mail archive",
 		description: "Read the IETF's mail archive. Give list (dnsop, " +
@@ -420,6 +480,8 @@ const RUN: { [name: string]: (ctx: Ctx, a: Args, e: Engine | null) =>
 	iana_registry: (c, a) => registry(c, a),
 	iana_tld: (c, a) => tld(c, a),
 	ietf_mail: (c, a) => mail(c, a),
+	ietf_errata: (c, a) => errata(c, a),
+	ietf_ipr: (c, a) => ipr(c, a),
 };
 
 async function callTool(params: unknown, cc: CallContext) {
