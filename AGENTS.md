@@ -37,6 +37,8 @@ them.
   HTTP, the limiters, the body limit. `src/page.ts`: the front page;
   its Strandkip icon and favicons are in `public/`, all rights
   reserved (`LICENCE.artwork`), copied unchanged from strandkip/private.
+  The page's layout and its list of Strandkip's MCP servers match
+  korimako's: keep the two in step.
 - `src/limits.ts`: every limit, and `src/config.ts`: the
   `WHEKAU_CONFIG` dashboard variable that can change some of them.
 - `src/counter.ts`: the Durable Object counting fetches an hour.
