@@ -116,6 +116,15 @@ test("requirements: sentences with key words, and their sections", () => {
 	    "2.  PROTOCOL\n\n   It SHOULD work.\n");
 	assert.deepEqual(toc.items.map((x) => [x.section, x.text]),
 	    [["2", "It SHOULD work."]]);
+	/* A line before the body that starts with a number in column 0,
+	 * such as a row of a table, is not a heading, so the text before
+	 * the first real heading is still left out. */
+	const row = requirements("Abstract\n\n   A table:\n" +
+	    "2026 MUST  year one\n2027 MAY   year two\n\n" +
+	    "2028 was a year in which clients MUST\nwait.\n\n   Clients MUST " +
+	    "NOT count here.\n\n1.  Intro\n\n   Servers MUST count.\n");
+	assert.deepEqual(row.items.map((x) => [x.section, x.text]),
+	    [["1", "Servers MUST count."]]);
 });
 
 test("ietf_doc: requirements, whole or for a section", async () => {
