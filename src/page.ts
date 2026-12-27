@@ -70,7 +70,7 @@ export const SERVERS: { name: string; host: string; about: string }[] = [
 	{ name: "korimako", host: "korimako.mcp.strandkip.nl",
 	    about: "DNS for agents: queries like dig, and delegation audits" },
 	{ name: "whēkau", host: "whekau.mcp.strandkip.nl",
-	    about: "the IETF's documents and IANA's registries, for agents" },
+	    about: "the IETF and IANA, for agents" },
 ];
 
 function serversText(self: string): string {
@@ -109,7 +109,7 @@ export function aboutText(version: string, host: string,
 	const w = Math.max(...TOOLS.map(([n]) => n.length));
 	return `whēkau ${version}
 
-A remote MCP server that reads the IETF's documents for agents: drafts
+The IETF, for agents. A remote MCP server that reads drafts
 and RFCs, diffs, histories, working groups, bibxml references, and
 idnits, and the mail archive; and IANA's protocol registries and root
 zone database.
@@ -156,8 +156,8 @@ export function aboutHtml(version: string, host: string,
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>whēkau: the IETF's documents, for agents</title>
-<meta name="description" content="A remote MCP server that reads the IETF's documents and IANA's registries for agents.">
+<title>whēkau: the IETF, for agents</title>
+<meta name="description" content="The IETF, for agents: a remote MCP server that reads the IETF's documents, working groups and mail archive, and IANA's registries.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -228,13 +228,13 @@ footer { margin-top: 3rem; padding-top: 1rem;
 <img src="/strandkip.svg" alt="The Strandkip gull in a straw hat, herding three small robots" width="240" height="220">
 <div>
 <h1>whēkau</h1>
-<p class="tagline">The IETF's documents, for agents</p>
+<p class="tagline">The IETF, for agents</p>
 </div>
 </header>
 
 <h2>What it is</h2>
 <p>A remote <a href="https://modelcontextprotocol.io">MCP</a> server that
-reads the IETF's documents for agents: drafts at any revision and RFCs,
+reads the IETF for agents: drafts at any revision and RFCs,
 diffs, histories, working groups, bibxml references, idnits and the
 mail archive; and
 IANA's protocol registries and root zone database. Agents in cloud

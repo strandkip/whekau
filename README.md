@@ -1,7 +1,7 @@
 # whēkau
 
-A remote [MCP](https://modelcontextprotocol.io) server that helps
-agents work on IETF documents. It reads drafts and RFCs at any
+A remote [MCP](https://modelcontextprotocol.io) server that brings
+the IETF to agents. It reads drafts and RFCs at any
 revision, diffs them, follows their history and their working groups,
 resolves the references a kramdown-rfc build needs, runs idnits, reads
 the IETF's mail archive, and reads IANA's protocol registries and root zone database. It runs on

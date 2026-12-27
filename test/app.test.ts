@@ -60,6 +60,7 @@ test("the front page, for people and for programs", async () => {
 	assert.match(t, /github\.com\/strandkip\/whekau\/issues/);
 	assert.match(t, /korimako: DNS for agents.*\n    https:\/\/korimako\.mcp\.strandkip\.nl\/mcp/);
 	assert.match(t, /whēkau \(this one\)/);
+	assert.match(t, /^The IETF, for agents\./m);
 	assert.doesNotMatch(t, /korimako \(this one\)/);
 	assert.ok(t.indexOf("  korimako:") < t.indexOf("  whēkau (this one)"));
 	assert.match(t, /5,000 requests an hour/);
@@ -69,6 +70,8 @@ test("the front page, for people and for programs", async () => {
 	    /default-src 'none'.*img-src 'self'/);
 	const h = await html.text();
 	assert.match(h, /<h1>whēkau<\/h1>/);
+	assert.match(h, /<title>whēkau: the IETF, for agents<\/title>/);
+	assert.match(h, /<p class="tagline">The IETF, for agents<\/p>/);
 	assert.match(h, /<img src="\/strandkip.svg" alt="[^"]+"/);
 	assert.match(h, /<link rel="icon" href="\/favicon.svg"/);
 	assert.match(h, /<a href="https:\/\/korimako.mcp.strandkip.nl\/">korimako<\/a>/);

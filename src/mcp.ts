@@ -43,7 +43,7 @@ export const VERSION = "0.4.0";
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26",
     "2024-11-05"];
 
-const INSTRUCTIONS = "whēkau reads the IETF's documents for you: drafts " +
+const INSTRUCTIONS = "whēkau reads the IETF for you: drafts " +
     "at any revision and RFCs (ietf_doc), what changed between two " +
     "revisions (ietf_diff), a document's revisions, states and events " +
     "(ietf_history), a working group's people and documents " +
