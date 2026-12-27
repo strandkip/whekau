@@ -9,8 +9,8 @@ before changing behaviour.
 
 A remote MCP server on Cloudflare Workers that reads the IETF's public
 sources for agents: drafts and RFCs, diffs, history, working groups,
-bibxml for kramdown-rfc, and idnits; and IANA's protocol registries
-and root zone database.
+bibxml for kramdown-rfc, idnits and the mail archive; and IANA's
+protocol registries and root zone database.
 The maintainer works in the IETF: get draft names, revisions, states
 and reference anchors exactly as Datatracker and kramdown-rfc have
 them.
@@ -33,6 +33,8 @@ them.
   `src/xml.ts`: the small XML reader they use. `src/tld.ts`:
   `iana_tld`, from rdap.iana.org and the root zone database's index
   (decision 0006).
+- `src/mail.ts`: `ietf_mail`, the mail archive's static indexes and
+  message pages (decision 0007).
 - `src/mcp.ts`: the MCP methods and tool definitions. `src/app.ts`:
   HTTP, the limiters, the body limit. `src/page.ts`: the front page;
   its Strandkip icon and favicons are in `public/`, all rights
@@ -49,8 +51,9 @@ them.
 
 ## Rules learnt so far
 
-- Every fetch goes through `Upstream`, to the five IETF hosts,
-  www.iana.org and rdap.iana.org alone.
+- Every fetch goes through `Upstream`, to the six IETF hosts,
+  www.iana.org and rdap.iana.org alone. On mailarchive.ietf.org,
+  `checkUrl` allows only the pages robots.txt leaves open.
   Nothing a client sends becomes a host or a path of its own: names
   are checked against patterns first. Keep it that way, so that
   whēkau cannot be used as a proxy.
@@ -64,8 +67,9 @@ them.
   configurable without a deploy (Joe, 16 December 2026).
 - Never send a browser's User-Agent or otherwise get around the IETF's
   bot protection. The mail archive's search is closed to robots
-  (robots.txt and a Cloudflare challenge), which is why it was left
-  out (Joe, 16 December 2026).
+  (robots.txt and a Cloudflare challenge), so `ietf_mail` reads only
+  the static indexes and message pages (Joe, 16 and 27 December 2026).
+  Its search API needs an IETF-issued key, which Joe is asking for.
 - `/NAME/NN/doc.json` on Datatracker returns the latest revision
   whatever NN is; take revisions from `rev_history`, which also lists
   replaced drafts and the RFC. The API refuses ordering documents or

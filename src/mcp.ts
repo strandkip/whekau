@@ -29,6 +29,7 @@
 import { ConfigError } from "./config.ts";
 import { registry, search } from "./iana.ts";
 import { tld } from "./tld.ts";
+import { mail } from "./mail.ts";
 import { DiffTooBig } from "./diff.ts";
 import type { Limits } from "./limits.ts";
 import { InputError } from "./names.ts";
@@ -37,7 +38,7 @@ import { type Args, type Ctx, bibxml, diff, doc, groupTool,
     history } from "./tools.ts";
 import { type Upstream, UpstreamError } from "./upstream.ts";
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26",
     "2024-11-05"];
@@ -47,8 +48,9 @@ const INSTRUCTIONS = "whēkau reads the IETF's documents for you: drafts " +
     "revisions (ietf_diff), a document's revisions, states and events " +
     "(ietf_history), a working group's people and documents " +
     "(ietf_group), bibxml for the references a kramdown-rfc or xml2rfc " +
-    "build needs (ietf_bibxml), and idnits, run here, on a draft in the " +
-    "archive or one you pass in (ietf_nits). It also reads IANA's " +
+    "build needs (ietf_bibxml), idnits, run here, on a draft in the " +
+    "archive or one you pass in (ietf_nits), and the mail archive's " +
+    "lists, months and messages (ietf_mail). It also reads IANA's " +
     "protocol registries: find one by title with iana_search, then " +
     "read it, or look up a codepoint in it, with iana_registry; and " +
     "the root zone database, a TLD's delegation record or TLDs by " +
@@ -281,6 +283,46 @@ export const TOOLS = [
 		annotations: readOnly("IANA root zone database"),
 	},
 	{
+		name: "ietf_mail",
+		title: "IETF mail archive",
+		description: "Read the IETF's mail archive. Give list (dnsop, " +
+		    "ietf-announce) for a month of its messages, by thread " +
+		    "(threads begun in the month, with all their replies) or " +
+		    "by date, each with its ID, subject and author; match " +
+		    "keeps those whose subject or author has every word. Give " +
+		    "message, an archive URL or an ID with list, for one " +
+		    "message: its headers, its text as the archive decoded it, " +
+		    "attachments, and its thread. Give find_list to find lists " +
+		    "by name. There is no search of messages' text: the " +
+		    "archive's search is closed to robots.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				list: { type: "string", description: "A list's " +
+				    "name, as in the archive: dnsop, regext, " +
+				    "ietf-announce." },
+				month: { type: "string", description: "With list: " +
+				    "YYYY-MM. Default this month." },
+				view: { type: "string", enum: ["thread", "date"],
+				    description: "With list: thread (default) or " +
+				    "date, newest first." },
+				match: { type: "string", description: "With list: " +
+				    "words that must all be in a message's subject " +
+				    "or author." },
+				message: { type: "string", description: "One " +
+				    "message: https://mailarchive.ietf.org/arch/msg/" +
+				    "LIST/ID/, or an ID from a month's list, with " +
+				    "list." },
+				find_list: { type: "string", description: "Words " +
+				    "that must all be in a list's name, instead of " +
+				    "list or message." },
+				...page,
+			},
+			additionalProperties: false,
+		},
+		annotations: readOnly("IETF mail archive"),
+	},
+	{
 		name: "ietf_nits",
 		title: "idnits",
 		description: "Check a draft with idnits3, the IETF's nits " +
@@ -369,6 +411,7 @@ const RUN: { [name: string]: (ctx: Ctx, a: Args, e: Engine | null) =>
 	iana_search: (c, a) => search(c, a),
 	iana_registry: (c, a) => registry(c, a),
 	iana_tld: (c, a) => tld(c, a),
+	ietf_mail: (c, a) => mail(c, a),
 };
 
 async function callTool(params: unknown, cc: CallContext) {

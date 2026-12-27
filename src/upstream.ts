@@ -24,7 +24,8 @@
  * through Upstream.get, which:
  *
  * - allows only https to the hosts in HOSTS, so nothing a client sends
- *   can make whēkau fetch anything else;
+ *   can make whēkau fetch anything else, and on the mail archive only
+ *   the pages its robots.txt leaves open;
  * - says who is asking, in the User-Agent;
  * - looks in the edge cache first, and keeps what it fetched there for
  *   the time the caller gives;
@@ -48,6 +49,7 @@ export const HOSTS = [
 	"author-tools.ietf.org",
 	"www.iana.org",
 	"rdap.iana.org",
+	"mailarchive.ietf.org",
 ];
 
 /* How long things are kept at the edge, in seconds. */
@@ -210,10 +212,19 @@ export class Upstream {
 const budgetMessage = "whēkau has made as many requests to the IETF's " +
     "and IANA's servers this hour as it allows itself; try again later";
 
+/*
+ * On the mail archive, only the pages robots.txt leaves open, and
+ * not the raw download that its pages mark nofollow.
+ */
+export const MAILARCH_PATH = /^\/arch\/(?:browse\/|msg\/[^/]+\/[^/]+\/$)/;
+
 export function checkUrl(url: string): URL {
 	const u = new URL(url);
 	if (u.protocol !== "https:" || !HOSTS.includes(u.hostname) ||
 	    u.port !== "" || u.username !== "" || u.password !== "")
 		throw new Error(`whēkau does not fetch ${u.origin}`);
+	if (u.hostname === "mailarchive.ietf.org" &&
+	    (!MAILARCH_PATH.test(u.pathname) || u.search !== ""))
+		throw new Error(`whēkau does not fetch ${u.origin}${u.pathname}`);
 	return u;
 }

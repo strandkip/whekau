@@ -52,6 +52,8 @@ const TOOLS: [string, string][] = [
 	    "xml2rfc build cites"],
 	["ietf_nits", "idnits3, the IETF's nits checker, run here, on a " +
 	    "draft in the archive or one passed in"],
+	["ietf_mail", "the IETF's mail archive: a list's month by thread or " +
+	    "by date, and messages, decoded, with their threads"],
 	["iana_search", "IANA's protocol registries, found by words in " +
 	    "their titles"],
 	["iana_registry", "an IANA registry as published now, or the " +
@@ -97,6 +99,7 @@ function limitsText(l: Limits | ConfigError): string[] {
 
 const SOURCES = "It reads datatracker.ietf.org, www.ietf.org, " +
     "www.rfc-editor.org, bib.ietf.org, author-tools.ietf.org, " +
+    "mailarchive.ietf.org, " +
     "www.iana.org and rdap.iana.org, and " +
     "says in each request that it is whēkau and where its source is. " +
     "It is not run by the IETF or IANA.";
@@ -108,7 +111,8 @@ export function aboutText(version: string, host: string,
 
 A remote MCP server that reads the IETF's documents for agents: drafts
 and RFCs, diffs, histories, working groups, bibxml references, and
-idnits; and IANA's protocol registries and root zone database.
+idnits, and the mail archive; and IANA's protocol registries and root
+zone database.
 
 Endpoint:  POST https://${host}/mcp
 Protocol:  MCP Streamable HTTP, stateless, JSON responses
@@ -231,7 +235,8 @@ footer { margin-top: 3rem; padding-top: 1rem;
 <h2>What it is</h2>
 <p>A remote <a href="https://modelcontextprotocol.io">MCP</a> server that
 reads the IETF's documents for agents: drafts at any revision and RFCs,
-diffs, histories, working groups, bibxml references and idnits; and
+diffs, histories, working groups, bibxml references, idnits and the
+mail archive; and
 IANA's protocol registries and root zone database. Agents in cloud
 sandboxes often cannot reach the IETF or IANA themselves, so they end up
 asking a person to look something up. whēkau looks on their behalf.</p>

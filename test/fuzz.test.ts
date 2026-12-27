@@ -30,6 +30,9 @@ import assert from "node:assert/strict";
 import { matchesValue, parseIndex, parseRegistry, recordLine } from "../src/iana.ts";
 import { XmlError, parseXml } from "../src/xml.ts";
 import { parseTld, parseTldIndex, renderTld } from "../src/tld.ts";
+import { decode, parseIndex as parseMailIndex, parseList, parseMessage,
+    parseMessagePage, parseMonth, payloadText, refreshYear } from
+    "../src/mail.ts";
 import { test } from "node:test";
 import { unified, wdiffText } from "../src/diff.ts";
 import { InputError, anchorUrl, checkAcronym, parseDoc } from
@@ -164,5 +167,39 @@ test("TLD names, the TLD index and RDAP records never escape", () => {
 		    { entities: [{ roles: ["technical"], vcardArray: ["vcard",
 		    [[junk(), junk(), "text", junk()]]] }] }];
 		renderTld(null, "example", v[Math.floor(rnd() * v.length)]);
+	}
+});
+
+test("the mail archive's names and pages never escape", () => {
+	const shapes = [
+		() => `<ul class="static-index"><strong>${junk()}</strong><li ` +
+		    `class="depth-${junk()}"><a id="${junk()}" href="/arch/msg/` +
+		    `x/${junk()}/">${junk()}</a>, <em>${junk()}</em></li>`,
+		() => `<div id="msg-body"><h3>${junk()}</h3><div id="msg-header">` +
+		    `<p>${junk()}: ${junk()}<br />${junk()}</p></div><div ` +
+		    `class="msg-payload"><pre>${junk()}</pre>${junk()}<ul class=` +
+		    `"attachment-list"><a href="${rnd() < 0.2 ? "http://[" : junk()}">${junk()}</a></ul>` +
+		    `${junk()}<!-- msg-body --><ul class="thread-snippet"><li ` +
+		    `class="depth-1${junk()}"><a href="/arch/msg/x/${junk()}/">` +
+		    `${junk()}</a>${junk()}</li></ul>`,
+		() => `<meta http-equiv="refresh" content="0;URL='/arch/browse/` +
+		    `static/${junk()}/${junk()}/'" />`,
+		() => junk(),
+	];
+	for (let i = 0; i < N; i++) {
+		const s = junk();
+		onlyInput(() => {
+			const l = parseList(s);
+			assert.ok(/^[a-z0-9][a-z0-9._+-]*$/.test(l), JSON.stringify(s));
+		}, JSON.stringify(s));
+		onlyInput(() => parseMessage(s, rnd() < 0.5 ? undefined : junk()),
+		    JSON.stringify(s));
+		onlyInput(() => parseMonth(s), JSON.stringify(s));
+		const h = shapes[Math.floor(rnd() * shapes.length)]();
+		decode(h);
+		payloadText(h);
+		parseMailIndex(h);
+		refreshYear(h);
+		parseMessagePage(h);
 	}
 });

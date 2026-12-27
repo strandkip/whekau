@@ -3,8 +3,8 @@
 A remote [MCP](https://modelcontextprotocol.io) server that helps
 agents work on IETF documents. It reads drafts and RFCs at any
 revision, diffs them, follows their history and their working groups,
-resolves the references a kramdown-rfc build needs, runs idnits, and
-reads IANA's protocol registries and root zone database. It runs on
+resolves the references a kramdown-rfc build needs, runs idnits, reads
+the IETF's mail archive, and reads IANA's protocol registries and root zone database. It runs on
 Cloudflare Workers.
 
 Agents in cloud sandboxes often cannot reach datatracker.ietf.org or
@@ -26,20 +26,24 @@ Its call was said to sound like mad laughter.
 | `ietf_group` | A working group's name, state, area, chairs, list and charter, and its active, published, replaced or expired documents with their states. |
 | `ietf_bibxml` | Anchors (`RFC2119`, `I-D.ietf-regext-epp-ttl`, `W3C.REC-xml-20081126`) resolved to bibxml, as kramdown-rfc resolves them; or every reference a kramdown-rfc or XML document cites. |
 | `ietf_nits` | The IETF's [idnits3](https://github.com/ietf-tools/idnits) on a draft in the archive, or on one passed in that has not been submitted yet. The older idnits 2, from author-tools, on request. |
+| `ietf_mail` | The IETF's mail archive: a list's month by thread or by date, filtered by words in subjects and authors; one message, decoded, with its attachments and thread; lists found by name. Not yet a search of messages' text. |
 | `iana_search` | IANA's protocol registries found by words in their titles (`dnssec algorithm`, `edns option`), with the names `iana_registry` takes. |
 | `iana_registry` | An IANA registry as published now: references, registration rules, experts, notes and records. It can also find the records for a codepoint, by number (inside ranges too) or by name (`13`, `0x0d`, `HTTPS`, `MLDSA44`), in one registry or across a group. |
 | `iana_tld` | A TLD's record in IANA's root zone database: type, status, manager, contacts, name servers, DS records, dates, the registry's website and RDAP server. Or TLDs found by name, type, status or manager. |
 
 Everything comes from the IETF's and IANA's own public sources:
 Datatracker, the draft archive at www.ietf.org, the RFC Editor,
-bib.ietf.org, author-tools, www.iana.org and rdap.iana.org. Nothing
+bib.ietf.org, author-tools, the mail archive, www.iana.org and
+rdap.iana.org. Nothing
 else can be reached through it. The design and its reasons are in
 [docs/decisions/0002-design.md](docs/decisions/0002-design.md), and
 for IANA in [0005](docs/decisions/0005-iana-registries.md) and
-[0006](docs/decisions/0006-root-zone-database.md).
+[0006](docs/decisions/0006-root-zone-database.md), and for the mail
+archive in [0007](docs/decisions/0007-mail-archive.md).
 
-Not yet: searching the mailing list archives. See the design for why,
-and for the ways in that it names for later.
+Not yet: searching the text of the mail archive. Its search page is
+closed to robots, and its search API needs a key from the IETF; 0007
+says more.
 
 ## Using it
 
