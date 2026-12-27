@@ -12,3 +12,4 @@ why.
 | [0004](0004-tests-on-plain-node.md) | Tests on plain Node.js, so they run on OpenBSD | Accepted |
 | [0005](0005-iana-registries.md) | IANA's protocol registries | Accepted |
 | [0006](0006-root-zone-database.md) | IANA's root zone database | Accepted |
+| [0007](0007-mail-archive.md) | The mail archive, without its search | Accepted |

@@ -35,13 +35,23 @@ function up(w: World, more: object = {}) {
 test("only https to the IETF's hosts", () => {
 	for (const u of ["https://datatracker.ietf.org/x",
 	    "https://www.ietf.org/archive/id/x", "https://bib.ietf.org/x",
-	    "https://www.rfc-editor.org/x", "https://author-tools.ietf.org/x"])
+	    "https://www.rfc-editor.org/x", "https://author-tools.ietf.org/x",
+	    "https://mailarchive.ietf.org/arch/browse/",
+	    "https://mailarchive.ietf.org/arch/browse/static/dnsop/2026-12/",
+	    "https://mailarchive.ietf.org/arch/msg/dnsop/AbC-_1/"])
 		assert.doesNotThrow(() => checkUrl(u), u);
 	for (const u of ["http://datatracker.ietf.org/x",
 	    "https://example.com/", "https://datatracker.ietf.org:8443/",
 	    "https://user@datatracker.ietf.org/", "https://ietf.org/",
 	    "https://datatracker.ietf.org.example.com/",
-	    "https://mailarchive.ietf.org/arch/search/"])
+	    "https://mailarchive.ietf.org/arch/search/",
+	    "https://mailarchive.ietf.org/arch/search/?q=x",
+	    "https://mailarchive.ietf.org/arch/advsearch/",
+	    "https://mailarchive.ietf.org/arch/export/mbox/",
+	    "https://mailarchive.ietf.org/api/v1/message/search/",
+	    "https://mailarchive.ietf.org/arch/msg/dnsop/AbC/download/",
+	    "https://mailarchive.ietf.org/arch/browse/dnsop/?q=x",
+	    "https://mailarchive.ietf.org/"])
 		assert.throws(() => checkUrl(u), /does not fetch/, u);
 });
 

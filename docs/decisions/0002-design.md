@@ -114,6 +114,7 @@ and the edge cache of public IETF documents, which expires as above.
   it comes back: anonymous IMAP at imap.ietf.org, the interface RFC
   7017 asked for, which is not on Cloudflare's addresses, so a Worker
   can reach it; or a key for `/api/v1/message/search/`. Browsing a list
-  and fetching a single message need neither.
+  and fetching a single message need neither, and `ietf_mail` does
+  those since 27 December 2026 (0007).
 - Rendering kramdown-rfc or XML to text, which needs xml2rfc; IPR
   disclosures; meeting materials.
