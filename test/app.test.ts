@@ -60,6 +60,8 @@ test("the front page, for people and for programs", async () => {
 	assert.match(t, /github\.com\/strandkip\/whekau\/issues/);
 	assert.match(t, /korimako: DNS for agents.*\n    https:\/\/korimako\.mcp\.strandkip\.nl\/mcp/);
 	assert.match(t, /whēkau \(this one\)/);
+	assert.doesNotMatch(t, /korimako \(this one\)/);
+	assert.ok(t.indexOf("  korimako:") < t.indexOf("  whēkau (this one)"));
 	assert.match(t, /5,000 requests an hour/);
 	const html = await handleRequest(new Request("https://whekau.test/",
 	    { headers: { accept: "text/html" } }), {}, plat(w));
@@ -71,6 +73,7 @@ test("the front page, for people and for programs", async () => {
 	assert.match(h, /<link rel="icon" href="\/favicon.svg"/);
 	assert.match(h, /<a href="https:\/\/korimako.mcp.strandkip.nl\/">korimako<\/a>/);
 	assert.match(h, /<strong>whēkau<\/strong> \(this one\)/);
+	assert.doesNotMatch(h, /href="https:\/\/whekau\.|<strong>korimako/);
 	assert.match(h, /<div class="tool">\n<h3><code>iana_tld<\/code>/);
 	assert.doesNotMatch(h, /<script/i);
 	const head = await handleRequest(new Request("https://whekau.test/",
