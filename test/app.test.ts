@@ -21,6 +21,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync, readdirSync } from "node:fs";
 import { type Env, type Platform, handleRequest } from "../src/app.ts";
 import { MAX_BODY } from "../src/limits.ts";
 import type { Engine } from "../src/nits.ts";
@@ -247,4 +248,30 @@ test("a broken configuration still serves the front page", async () => {
 	const out = await text(await handleRequest(post(call("ietf_doc",
 	    { name: NAME })), env, plat(draftWorld())));
 	assert.match(out[0], /configuration is broken/);
+});
+
+test("public/ holds only the front page's files, each accounted for",
+    async () => {
+	const dir = new URL("../public/", import.meta.url);
+	const files = readdirSync(dir).sort();
+	assert.deepEqual(files, ["Poppins-OFL.txt", "apple-touch-icon.png",
+	    "favicon-32.png", "favicon.svg", "poppins-bold.woff2",
+	    "poppins-semibold.woff2", "strandkip.svg"]);
+	const notice = readFileSync(new URL("../LICENCE.artwork",
+	    import.meta.url), "utf8");
+	const readme = readFileSync(new URL("../README.md", import.meta.url),
+	    "utf8");
+	const html = await (await handleRequest(new Request("https://whekau.test/",
+	    { headers: { accept: "text/html" } }), {}, plat(new World()))).text();
+	for (const f of files) {
+		if (/\.(?:svg|png)$/.test(f)) {
+			assert.ok(notice.includes(`public/${f}`), `${f} in LICENCE.artwork`);
+			assert.ok(readme.includes(`\`${f}\``), `${f} in README.md`);
+		}
+		if (f !== "Poppins-OFL.txt")
+			assert.ok(html.includes(`/${f}`), `${f} used by the page`);
+	}
+	const raw = readFileSync(new URL("../wrangler.jsonc", import.meta.url),
+	    "utf8");
+	assert.match(raw, /"assets": \{ "directory": "\.\/public" \}/);
 });
