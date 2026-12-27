@@ -107,9 +107,17 @@ export function requirements(text: string, levels?: Level[]):
 			items.push({ section, keywords: [...new Set(kw)], text: s });
 		}
 	};
-	for (const l of lines) {
+	for (let i = 0; i < lines.length; i++) {
+		const l = lines[i];
 		const h = HEADING.exec(l);
-		if (h !== null && !l.startsWith(" ")) {
+		/*
+		 * A heading stands alone, with blank lines before and after
+		 * it, as xml2rfc and the older RFCs write them; a row of a
+		 * table or a wrapped line that starts with a number does not.
+		 */
+		if (h !== null && !l.startsWith(" ") &&
+		    (i === 0 || lines[i - 1].trim() === "") &&
+		    (i + 1 >= lines.length || lines[i + 1].trim() === "")) {
 			flush();
 			section = h[1];
 			seenBody = true;
