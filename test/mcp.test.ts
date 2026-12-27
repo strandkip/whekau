@@ -69,7 +69,7 @@ test("tools/list names every tool once, each with a schema", async () => {
 	// own web search is the way to find messages by their text.
 	const mail = tools.find((t) => t.name === "ietf_mail");
 	assert.match(mail?.description ?? "",
-	    /your own web search, with site:mailarchive\.ietf\.org\/arch\/msg\/LIST /);
+	    /your own web search, with site: and the archive's address for the list, such as site:mailarchive\.ietf\.org\/arch\/msg\/dnsop\/, .*links it finds of the form https:\/\/mailarchive\.ietf\.org\/arch\/msg\/LIST\/ID\/ as message/);
 	assert.match(mail?.description ?? "", /does not mean nothing was said/);
 });
 
