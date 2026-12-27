@@ -40,7 +40,7 @@ const CONTACT = "jabley@strandkip.nl";
 
 const TOOLS: [string, string][] = [
 	["ietf_doc", "a draft at any revision, or an RFC, as text or XML, " +
-	    "whole or one section"],
+	    "whole or one section, or just its requirements"],
 	["ietf_diff", "what changed between two revisions, or between a " +
 	    "draft and its RFC: a unified diff made here, or iddiff's " +
 	    "abdiff and wdiff from author-tools"],
@@ -52,6 +52,10 @@ const TOOLS: [string, string][] = [
 	    "xml2rfc build cites"],
 	["ietf_nits", "idnits3, the IETF's nits checker, run here, on a " +
 	    "draft in the archive or one passed in"],
+	["ietf_errata", "the errata reported against an RFC, with their " +
+	    "status and the original and corrected text"],
+	["ietf_ipr", "the IPR disclosures posted against a draft or an " +
+	    "RFC, under every name it has had"],
 	["ietf_mail", "the IETF's mail archive: a list's month by thread or " +
 	    "by date, and messages, decoded, with their threads"],
 	["iana_search", "IANA's protocol registries, found by words in " +
@@ -110,9 +114,9 @@ export function aboutText(version: string, host: string,
 	return `whēkau ${version}
 
 The IETF, for agents. A remote MCP server that reads drafts
-and RFCs, diffs, histories, working groups, bibxml references, and
-idnits, and the mail archive; and IANA's protocol registries and root
-zone database.
+and RFCs and their requirements, errata and IPR disclosures, diffs,
+histories, working groups, bibxml references, idnits, and the mail
+archive; and IANA's protocol registries and root zone database.
 
 Endpoint:  POST https://${host}/mcp
 Protocol:  MCP Streamable HTTP, stateless, JSON responses
@@ -234,9 +238,9 @@ footer { margin-top: 3rem; padding-top: 1rem;
 
 <h2>What it is</h2>
 <p>A remote <a href="https://modelcontextprotocol.io">MCP</a> server that
-reads the IETF for agents: drafts at any revision and RFCs,
-diffs, histories, working groups, bibxml references, idnits and the
-mail archive; and
+reads the IETF for agents: drafts at any revision and RFCs, their
+requirements, errata and IPR disclosures, diffs, histories, working
+groups, bibxml references, idnits and the mail archive; and
 IANA's protocol registries and root zone database. Agents in cloud
 sandboxes often cannot reach the IETF or IANA themselves, so they end up
 asking a person to look something up. whēkau looks on their behalf.</p>

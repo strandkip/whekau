@@ -34,6 +34,9 @@ import { decode, parseIndex as parseMailIndex, parseList, parseMessage,
     parseMessagePage, parseMonth, payloadText, refreshYear } from
     "../src/mail.ts";
 import { test } from "node:test";
+import { erratumRecords } from "../src/errata.ts";
+import { requirements, sentences } from "../src/requirements.ts";
+import { UpstreamError } from "../src/upstream.ts";
 import { unified, wdiffText } from "../src/diff.ts";
 import { InputError, anchorUrl, checkAcronym, parseDoc } from
     "../src/names.ts";
@@ -201,5 +204,33 @@ test("the mail archive's names and pages never escape", () => {
 		parseMailIndex(h);
 		refreshYear(h);
 		parseMessagePage(h);
+	}
+});
+
+test("errata files and requirement texts never escape or hang", () => {
+	const recs = [
+		() => `{"errata_id": "${junk()}", "doc-id": "RFC9${junk()}", ` +
+		    `"section": "${junk()}", "notes": ${JSON.stringify(junk())}}`,
+		() => `{"errata_id"${junk()}"doc-id": "RFC9"${junk()}}`,
+		() => junk(),
+	];
+	const KW = ["MUST", "MUST NOT", "SHOULD", "MAY", "OPTIONAL", "BCP 14",
+	    "\"MUST\"", ". ", "e.g. ", "\n\n", "2.1.  "];
+	for (let i = 0; i < N; i++) {
+		const file = "[" + Array.from({ length: 1 + Math.floor(rnd() * 4) },
+		    () => recs[Math.floor(rnd() * recs.length)]()).join(", ") + "]";
+		try {
+			for (const e of erratumRecords(file, 9))
+				assert.equal(e.rfc.replace(/^RFC0*/, ""), "9");
+		} catch (e) {
+			assert.ok(e instanceof UpstreamError, String(e));
+		}
+		let t = "";
+		for (let j = 0; j < 30; j++)
+			t += rnd() < 0.4 ? KW[Math.floor(rnd() * KW.length)] : junk();
+		sentences(t);
+		const r = requirements(t, rnd() < 0.5 ? undefined : ["must"]);
+		for (const x of r.items)
+			assert.ok(x.keywords.length > 0 && x.text.length > 0);
 	}
 });

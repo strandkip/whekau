@@ -2,7 +2,8 @@
 
 A remote [MCP](https://modelcontextprotocol.io) server that brings
 the IETF to agents. It reads drafts and RFCs at any
-revision, diffs them, follows their history and their working groups,
+revision, lists their requirements, errata and IPR disclosures, diffs
+them, follows their history and their working groups,
 resolves the references a kramdown-rfc build needs, runs idnits, reads
 the IETF's mail archive, and reads IANA's protocol registries and root zone database. It runs on
 Cloudflare Workers.
@@ -20,12 +21,14 @@ Its call was said to sound like mad laughter.
 
 | Tool | What |
 |---|---|
-| `ietf_doc` | A draft at a revision, the latest if none is given, or an RFC, as text or XML. One section by number (`4.2`, `A.1`), page breaks taken out on request, and a long document a piece at a time. |
+| `ietf_doc` | A draft at a revision, the latest if none is given, or an RFC, as text or XML. One section by number (`4.2`, `A.1`), page breaks taken out on request, and a long document a piece at a time. With `requirements`, just the sentences that use BCP 14's key words (MUST, SHOULD, MAY and the rest), each with its section. |
 | `ietf_diff` | Two revisions of a draft, a revision and the one before, or the last revision and the RFC it became. `unified` is made here, without the page furniture; `abdiff` and `wdiff` come from the IETF's [iddiff](https://author-tools.ietf.org/diff). |
 | `ietf_history` | A document's states, authors, shepherd and AD, every revision back through the drafts it replaced and on to its RFC, and Datatracker's events. |
 | `ietf_group` | A working group's name, state, area, chairs, list and charter, and its active, published, replaced or expired documents with their states. |
 | `ietf_bibxml` | Anchors (`RFC2119`, `I-D.ietf-regext-epp-ttl`, `W3C.REC-xml-20081126`) resolved to bibxml, as kramdown-rfc resolves them; or every reference a kramdown-rfc or XML document cites. |
 | `ietf_nits` | The IETF's [idnits3](https://github.com/ietf-tools/idnits) on a draft in the archive, or on one passed in that has not been submitted yet. The older idnits 2, from author-tools, on request. |
+| `ietf_errata` | The errata reported against an RFC, from the RFC Editor: status, type, section, the original and corrected text, and notes. All but the rejected by default; by status or section on request. |
+| `ietf_ipr` | The IPR disclosures posted against a draft or an RFC, under every name it has had (the drafts it replaced, the draft an RFC came from): holder, patents and licensing declaration. |
 | `ietf_mail` | The IETF's mail archive: a list's month by thread or by date, filtered by words in subjects and authors; one message, decoded, with its attachments and thread; lists found by name. Not yet a search of messages' text. |
 | `iana_search` | IANA's protocol registries found by words in their titles (`dnssec algorithm`, `edns option`), with the names `iana_registry` takes. |
 | `iana_registry` | An IANA registry as published now: references, registration rules, experts, notes and records. It can also find the records for a codepoint, by number (inside ranges too) or by name (`13`, `0x0d`, `HTTPS`, `MLDSA44`), in one registry or across a group. |
@@ -37,7 +40,9 @@ bib.ietf.org, author-tools, the mail archive, www.iana.org and
 rdap.iana.org. Nothing
 else can be reached through it. The design and its reasons are in
 [docs/decisions/0002-design.md](docs/decisions/0002-design.md), and
-for IANA in [0005](docs/decisions/0005-iana-registries.md) and
+for errata, IPR and requirements in
+[0008](docs/decisions/0008-errata-ipr-requirements.md), for IANA in
+[0005](docs/decisions/0005-iana-registries.md) and
 [0006](docs/decisions/0006-root-zone-database.md), and for the mail
 archive in [0007](docs/decisions/0007-mail-archive.md).
 

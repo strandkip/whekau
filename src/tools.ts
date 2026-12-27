@@ -31,6 +31,7 @@ import { DT, type Which, docInfo, events, group, groupDocs,
 import { unified, wdiffText } from "./diff.ts";
 import { checkWindow, framed, htmlText, page, section,
     unpaginate } from "./text.ts";
+import { requirements } from "./requirements.ts";
 import { TTL, type Upstream, UpstreamError } from "./upstream.ts";
 import type { Limits } from "./limits.ts";
 
@@ -105,9 +106,39 @@ export async function doc(ctx: Ctx, a: Args): Promise<string> {
 	const fmt = oneOf(a.format, "format", ["text", "xml"] as const, "text");
 	const w = checkWindow(a.offset, a.length, ctx.limits.pageLength,
 	    ctx.limits.pageLength * 5);
+	const req = a.requirements === undefined ? null :
+	    oneOf(a.requirements, "requirements",
+	    ["all", "must", "should", "may"] as const, "all");
+	if (req !== null && fmt === "xml")
+		throw new InputError("requirements works on format text");
+	if (req !== null && a.unpaginate !== undefined)
+		throw new InputError("requirements takes out page breaks " +
+		    "itself; leave out unpaginate");
 	const d = await pinned(ctx, parseDoc(a.name, a.rev));
 	let text = await fetchText(ctx, d, fmt);
 	let what = `${docLabel(d)} (${fmt === "xml" ? "XML" : "text"})`;
+	if (req !== null) {
+		if (a.section !== undefined) {
+			text = section(text, a.section);
+			what += `, section ${String(a.section).trim()}`;
+		}
+		const r = requirements(text, req === "all" ? undefined : [req]);
+		what += `, ${req === "all" ? "" : `${req.toUpperCase()}-level `}` +
+		    "requirements";
+		const head = (r.bcp14 ? "It cites BCP 14, so its key words in " +
+		    "capitals mean what BCP 14 says." : "It does not cite BCP " +
+		    "14 (RFC 2119 or RFC 8174), so its words in capitals may " +
+		    "not carry BCP 14's meanings.") +
+		    ` ${r.items.length} sentence${r.items.length === 1 ? "" :
+		    "s"} with key words${req === "all" ? "" :
+		    ` at the ${req.toUpperCase()} level`}, each with the section ` +
+		    "it is in. Sentences are found by punctuation, and items " +
+		    "of a list stand alone, so read the section for context.\n\n";
+		text = head + r.items.map((x) => `[${x.section || "-"}] ` +
+		    `${x.keywords.join(", ")}: ${x.text}`).join("\n") +
+		    (r.items.length > 0 ? "\n" : "");
+		return framed(what, page(text, w.offset, w.length));
+	}
 	if (a.section !== undefined) {
 		if (fmt === "xml")
 			throw new InputError("section works on format text");

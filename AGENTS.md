@@ -35,6 +35,10 @@ them.
   (decision 0006).
 - `src/mail.ts`: `ietf_mail`, the mail archive's static indexes and
   message pages (decision 0007).
+- `src/errata.ts`: `ietf_errata`, from the RFC Editor's errata.json,
+  searched as text. `src/ipr.ts`: `ietf_ipr`, from Datatracker's IPR
+  API. `src/requirements.ts`: the BCP 14 sentences that `ietf_doc`
+  gives with `requirements` (decision 0008).
 - `src/mcp.ts`: the MCP methods and tool definitions. `src/app.ts`:
   HTTP, the limiters, the body limit. `src/page.ts`: the front page;
   its Strandkip icon and favicons are in `public/`, all rights
