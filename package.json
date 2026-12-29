@@ -20,6 +20,13 @@
     "typescript": "7.0.2",
     "wrangler": "4.169.0"
   },
+  "overrides": {
+    "@ietf-tools/idnits": {
+      "fast-xml-parser": "5.12.2",
+      "lodash-es": "4.18.1",
+      "semver": "7.8.6"
+    }
+  },
   "engines": {
     "node": ">=22.6"
   }
