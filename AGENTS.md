@@ -89,7 +89,10 @@ them.
 - idnits3 is a runtime dependency, on purpose (decision 0003), pinned
   exactly; Dependabot proposes new releases. Run `make idnits` on
   each, and check that its findings still map to severities in
-  `src/idnits3.ts`.
+  `src/idnits3.ts`. idnits3 pins its own dependencies exactly, so
+  `overrides` in `package.json` moves those with published advisories
+  to fixed releases. On each idnits3 bump, take out any override that
+  idnits3 now requires itself, and run `npm audit --omit=dev`.
 - The tests run under plain Node.js with type stripping: erasable
   TypeScript only (no enums, namespaces or parameter properties), and
   imports name the `.ts` file.

@@ -46,6 +46,13 @@ fast-xml-parser, entities and jschardet with it, all pinned by the lock
 file. Only `src/idnits3.ts` imports it, so the tests run without it
 (0004).
 
+idnits3 pins those libraries exactly, and a fixed release of one can
+come long before idnits3 takes it. So `overrides` in `package.json`
+lifts a pin when an advisory is published against the pinned version
+(December 2026: fast-xml-parser, lodash-es and semver). An override is
+checked as an idnits3 bump is: `make check`, and the same findings as
+before on real drafts.
+
 idnits3's lookups at Datatracker and the RFC Editor are its own
 fetches, which whēkau cannot count one by one, so each online run takes
 `nitsLookups` (100 by default) from the hourly budget before it starts,
