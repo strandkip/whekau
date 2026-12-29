@@ -35,6 +35,10 @@ environment**, named `production`, then **Configure environment**:
 - `CLOUDFLARE_ACCOUNT_ID`: the 32 hexadecimal digits after
   `dash.cloudflare.com/` in the address bar.
 
+If https://github.com/strandkip/whekau/settings/secrets/actions still has
+repository secrets with these names, delete them once a deploy has
+worked: a workflow on any branch can use those.
+
 (The review's `LUMO_API_KEY` is an organisation secret, which public
 repositories get without doing anything.)
 
