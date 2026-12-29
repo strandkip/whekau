@@ -106,7 +106,9 @@ is reported as such rather than as an error of the IETF's.
 ## Nothing kept
 
 No Workers Logs, no Logpush, no tail consumers, no analytics on
-requests. The only state is the hourly counter (an hour and a number)
+requests. The only state is
+the hourly counters, one for the service and one for each client
+address, each an hour and a number and deleted when the hour is over,
 and the edge cache of public IETF documents, which expires as above.
 
 ## Not now

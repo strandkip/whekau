@@ -26,9 +26,14 @@
 export function clientKey(address: string | null): string {
 	if (address === null)
 		return "unknown";
-	if (!address.includes(":") || address.includes("."))
+	if (!address.includes(":"))
 		return address;
-	const [head, tail] = address.toLowerCase().split("::");
+	/* A mapped IPv4 address is that address; other quads are two groups. */
+	const mapped = /^::ffff:([0-9.]+)$/i.exec(address);
+	if (mapped !== null && mapped[1].includes("."))
+		return mapped[1];
+	const [head, tail] = address.toLowerCase()
+	    .replace(/:[0-9]+\.[0-9.]+$/, ":0:0").split("::");
 	const groups = head === "" ? [] : head.split(":");
 	if (tail !== undefined) {
 		const after = tail === "" ? 0 : tail.split(":").length;

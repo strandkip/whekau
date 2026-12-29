@@ -81,6 +81,8 @@ test("a document that hints at references", async () => {
 	quick(() => citedAnchors("---" + "\n".repeat(N)));
 	assert.deepEqual(citedAnchors("---  \nnormative:\n  RFC9110:\n" +
 	    "--- \n\ninformative:\n  RFC9111:\n"), ["RFC9110"]);
+	assert.deepEqual(citedAnchors("---\ntitle: x\n---\nSee {{RFC9110}}.\n"),
+	    ["RFC9110"]);
 	assert.deepEqual(citedAnchors("---\nnormative:\n  RFC9110:\n"), []);
 	await assert.rejects(bibxml(ctx(new World()),
 	    { document: "x".repeat(MAX_DOCUMENT + 1) }), /larger than 1024 KB/);
