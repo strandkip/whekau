@@ -22,14 +22,21 @@ deploy`, scope left as `whekau`. Copy it: it is shown once.
 
 ## 3. The secrets
 
-At https://github.com/strandkip/whekau/settings/secrets/actions, on
-the **Secrets** tab, add two repository secrets. (The review's
-`LUMO_API_KEY` is an organisation secret, which public repositories
-get without doing anything.)
+At https://github.com/strandkip/whekau/settings/environments, **New
+environment**, named `production`, then **Configure environment**:
+
+1. Under **Deployment branches and tags**, choose **Selected branches and
+   tags**, **Add deployment branch or tag rule**, ref type **Branch**, name
+   pattern `main`, **Add rule**. Without it, a workflow on any branch could
+   use the token.
+2. Under **Environment secrets**, **Add environment secret**, twice:
 
 - `CLOUDFLARE_API_TOKEN`: the token from step 2.
 - `CLOUDFLARE_ACCOUNT_ID`: the 32 hexadecimal digits after
   `dash.cloudflare.com/` in the address bar.
+
+(The review's `LUMO_API_KEY` is an organisation secret, which public
+repositories get without doing anything.)
 
 ## 4. Merge, and watch it deploy
 
