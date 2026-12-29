@@ -54,7 +54,12 @@ export const MAX_DOCUMENT = 1024 * 1024;
 export interface Limits {
 	/* Fetches from the IETF's servers, whole service, per hour. */
 	fetchesPerHour: number;
-	/* What one ietf_nits call takes from that, for idnits' lookups. */
+	/*
+	 * The most of those that one client address may cause, so that no
+	 * one client can use up the hour for everyone.
+	 */
+	fetchesPerClient: number;
+	/* What one ietf_nits call takes from both, for idnits' lookups. */
 	nitsLookups: number;
 	/* Anchors one ietf_bibxml call may resolve. */
 	anchorsPerCall: number;
@@ -66,6 +71,7 @@ export interface Limits {
 
 export const DEFAULT_LIMITS: Limits = {
 	fetchesPerHour: 5000,
+	fetchesPerClient: 2000,
 	nitsLookups: 100,
 	anchorsPerCall: 50,
 	timeoutMs: 10000,
@@ -75,6 +81,7 @@ export const DEFAULT_LIMITS: Limits = {
 /* Bounds on what WHEKAU_CONFIG may set, so a typo cannot open a hole. */
 export const LIMIT_BOUNDS: { [K in keyof Limits]: [number, number] } = {
 	fetchesPerHour: [0, 100000],
+	fetchesPerClient: [0, 100000],
 	nitsLookups: [0, 500],
 	anchorsPerCall: [1, 200],
 	timeoutMs: [1000, 30000],

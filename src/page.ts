@@ -97,7 +97,9 @@ function limitsText(l: Limits | ConfigError): string[] {
 	if ("fetchesPerHour" in l)
 		out.push(`${l.fetchesPerHour.toLocaleString("en-GB")} requests ` +
 		    "an hour to the IETF's and IANA's servers, for the whole service, " +
-		    "with repeated requests answered from Cloudflare's cache");
+		    "with repeated requests answered from Cloudflare's cache; " +
+		    `at most ${l.fetchesPerClient.toLocaleString("en-GB")} of ` +
+		    "them for one client address");
 	return out;
 }
 

@@ -31,7 +31,7 @@
 
 import { InputError } from "./names.ts";
 import { type Args, type Ctx, oneOf } from "./tools.ts";
-import { checkWindow, framed, page } from "./text.ts";
+import { checkWindow, framed, page, stripTags } from "./text.ts";
 import { TTL, UpstreamError } from "./upstream.ts";
 
 export const MAILARCH = "https://mailarchive.ietf.org";
@@ -64,23 +64,31 @@ export function decode(s: string): string {
 }
 
 /* Text from a fragment of HTML that is not preformatted. */
-function flow(s: string): string {
-	return decode(s.replace(/\s+/g, " ")
+function flow(html: string): string {
+	const s = html.replace(/\s+/g, " ");
+	/* No tag is left after the last ">", as in stripTags(). */
+	const end = s.lastIndexOf(">") + 1;
+	return decode(stripTags(s.slice(0, end)
 	    .replace(/<br\s*\/?>/gi, "\n")
 	    .replace(/<\/(?:p|div|li|tr|h[1-6]|blockquote|table|ul|ol)>/gi, "\n")
-	    .replace(/<(?:p|div|li|tr|h[1-6]|blockquote|hr)\b[^>]*>/gi, "\n")
-	    .replace(/<[^>]*>/g, ""))
-	    .replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n");
+	    .replace(/<(?:p|div|li|tr|h[1-6]|blockquote|hr)\b[^>]*>/gi, "\n"))
+	    + s.slice(end))
+	    .replace(/(?<![ \t])[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n");
 }
 
 /* Text from a message's payload: text parts in <pre>, HTML parts not. */
 export function payloadText(html: string): string {
 	const out: string[] = [];
 	const re = /<pre\b[^>]*>([^]*?)<\/pre>/gi;
+	/* A <pre> after the last </pre> is never closed. */
+	let end = 0;
+	for (const m of html.matchAll(/<\/pre>/gi))
+		end = m.index + m[0].length;
+	const closed = html.slice(0, end);
 	let last = 0;
-	for (let m = re.exec(html); m !== null; m = re.exec(html)) {
+	for (let m = re.exec(closed); m !== null; m = re.exec(closed)) {
 		out.push(flow(html.slice(last, m.index)));
-		out.push("\n" + decode(m[1].replace(/<[^>]*>/g, "")) + "\n");
+		out.push("\n" + decode(stripTags(m[1])) + "\n");
 		last = m.index + m[0].length;
 	}
 	out.push(flow(html.slice(last)));

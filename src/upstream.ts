@@ -81,7 +81,8 @@ export interface Cache {
 	put(key: string, r: Response): Promise<void>;
 }
 
-/* Takes n tokens from the hourly budget; false if they are not there. */
+/* Takes n tokens from the hourly budget; false if they are not there,
+   or an UpstreamError saying more. */
 export type Admit = (n: number) => Promise<boolean>;
 
 export type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
@@ -107,6 +108,8 @@ export class Upstream {
 	readonly ua: string;
 	private readonly o: UpstreamOptions;
 	private tokens = 0;
+	/* The chunk being asked for, which every fetch out of tokens awaits. */
+	private refill?: Promise<boolean>;
 	/* Fetches that left Cloudflare in this call, for the budget. */
 	fetched = 0;
 
@@ -121,6 +124,24 @@ export class Upstream {
 			return;
 		if (!(await this.o.admit(n)))
 			throw new UpstreamError(budgetMessage);
+	}
+
+	private more(admit: Admit): Promise<boolean> {
+		this.refill ??= admit(CHUNK).then((ok) => {
+			if (ok)
+				this.tokens += CHUNK;
+			return ok;
+		}).finally(() => {
+			this.refill = undefined;
+		});
+		return this.refill;
+	}
+
+	/* The tokens taken and not used, which the caller gives back. */
+	unused(): number {
+		const n = this.tokens;
+		this.tokens = 0;
+		return n;
 	}
 
 	async get(url: string, ttl: number, accept = "*/*",
@@ -139,11 +160,9 @@ export class Upstream {
 			throw new UpstreamError("this call has used all " +
 			    `${this.o.perCall} of its fetches`);
 		if (this.o.admit !== undefined) {
-			if (this.tokens === 0) {
-				if (!(await this.o.admit(CHUNK)))
+			while (this.tokens === 0)
+				if (!(await this.more(this.o.admit)))
 					throw new UpstreamError(budgetMessage);
-				this.tokens = CHUNK;
-			}
 			this.tokens--;
 		}
 		this.fetched++;

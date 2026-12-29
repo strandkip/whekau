@@ -148,6 +148,27 @@ test("the hourly budget is taken a chunk at a time", async () => {
 	await u.reserve(1);
 });
 
+test("fetches at once share a chunk, and what is left can go back",
+    async () => {
+	const w = new World();
+	for (let i = 0; i < CHUNK + 5; i++)
+		w.set(`${DT}/${i}`, "x");
+	const takes: number[] = [];
+	const u = up(w, { admit: async (n: number) => {
+		await new Promise((r) => setTimeout(r, 5));
+		takes.push(n);
+		return true;
+	} });
+	await Promise.all([0, 1, 2].map((i) => u.get(`${DT}/${i}`, 60)));
+	assert.deepEqual(takes, [CHUNK]);
+	await Promise.all(Array.from({ length: CHUNK + 2 },
+	    (_, i) => u.get(`${DT}/${i + 3}`, 60)));
+	assert.deepEqual(takes, [CHUNK, CHUNK]);
+	assert.equal(w.asked.length, CHUNK + 5);
+	assert.equal(u.unused(), CHUNK - 5);
+	assert.equal(u.unused(), 0);
+});
+
 test("cached answers cost nothing from the budget", async () => {
 	const w = new World().set(`${DT}/a`, "x");
 	const cache = new MemCache();

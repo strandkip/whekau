@@ -63,7 +63,8 @@ The limits, per client address: 120 requests a minute, 6 `ietf_nits`
 and 6 `ietf_diff` calls a minute, and one `ietf_nits` in a request.
 A JSON-RPC batch may hold 20 messages, and each counts as a request.
 For the whole service: 5,000 fetches an hour from the IETF and IANA, so that
-whēkau stays a polite neighbour. Answers are cached, and cached
+whēkau stays a polite neighbour, at most 2,000 of them for one client
+address. An IPv6 client is counted by its /64. Answers are cached, and cached
 answers do not count. Connectors in claude.ai reach whēkau from
 Anthropic's addresses, so everyone using it from there shares one
 allowance.

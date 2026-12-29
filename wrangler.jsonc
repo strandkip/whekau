@@ -43,8 +43,10 @@
 			"simple": { "limit": 6, "period": 60 }
 		}
 	],
-	// The service-wide hourly budget of fetches from the IETF: one
-	// counter, holding the current hour and a count, nothing else.
+	// The hourly budgets of fetches from the IETF and IANA: one counter
+	// for the whole service and one for each client address, each holding
+	// the current hour and a count, nothing else. A client's is deleted
+	// when its hour is over.
 	"durable_objects": {
 		"bindings": [{ "name": "BUDGET", "class_name": "Budget" }]
 	},

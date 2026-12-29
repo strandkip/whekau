@@ -71,6 +71,7 @@ change with a pull request. The rest change without one: in the
 
     {
       "fetchesPerHour": 5000,
+      "fetchesPerClient": 2000,
       "nitsLookups": 100,
       "anchorsPerCall": 50,
       "timeoutMs": 10000,
