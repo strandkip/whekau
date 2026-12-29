@@ -48,10 +48,22 @@ file. Only `src/idnits3.ts` imports it, so the tests run without it
 
 idnits3 pins those libraries exactly, and a fixed release of one can
 come long before idnits3 takes it. So `overrides` in `package.json`
-lifts a pin when an advisory is published against the pinned version
-(December 2026: fast-xml-parser, lodash-es and semver). An override is
-checked as an idnits3 bump is: `make check`, and the same findings as
-before on real drafts.
+lifts a pin when an advisory is published against the pinned version.
+The overrides sit under `@ietf-tools/idnits`, so that they reach
+idnits3's libraries and not the development tools'. In December 2026,
+against idnits3 3.4.0:
+
+| Library | idnits3's pin | Override | Advisories |
+|---|---|---|---|
+| fast-xml-parser | 5.11.2 | 5.12.2 | GHSA-474x-hrwr-fgx4, GHSA-7cfw-w2rf-f3jc |
+| lodash-es | 4.17.21 | 4.18.1 | GHSA-r5fr-rjxr-66jc, GHSA-xxjr-mmjv-4gpg |
+| semver | 7.7.2 | 7.8.6 | GHSA-rfgr-cjwv-66j6 |
+
+A newer library can bring newer libraries of its own: fast-xml-parser
+5.12.2 moved fast-xml-builder and is-unsafe too. An override is checked
+as an idnits3 bump is: `make check`, `npm audit --omit=dev`, and the
+same findings as before on real drafts. Each comes out once idnits3
+requires a version at least as new itself.
 
 idnits3's lookups at Datatracker and the RFC Editor are its own
 fetches, which whēkau cannot count one by one, so each online run takes
