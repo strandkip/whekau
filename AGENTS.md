@@ -49,7 +49,9 @@ them.
   a change to each.
 - `src/limits.ts`: every limit, and `src/config.ts`: the
   `WHEKAU_CONFIG` dashboard variable that can change some of them.
-- `src/counter.ts`: the Durable Object counting fetches an hour.
+- `src/counter.ts`: the Durable Objects counting fetches an hour, for
+  the service and for each client. `src/client.ts`: what a client is
+  counted by.
 - `test/world.ts`: a fake IETF. `test/idnits3.check.ts`: idnits3
   itself, run by `make idnits`, not `make test`.
 

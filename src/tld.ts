@@ -28,6 +28,7 @@
  */
 
 import { InputError } from "./names.ts";
+import { stripTags } from "./text.ts";
 import { type Args, type Ctx, int } from "./tools.ts";
 import { TTL, UpstreamError } from "./upstream.ts";
 
@@ -48,6 +49,9 @@ const LABEL = /^(?:xn--)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 export function parseTld(v: unknown): string {
 	if (typeof v !== "string")
 		throw new InputError("tld must be a string");
+	/* Far more than a label, before a pattern has to read it. */
+	if (v.length > 260)
+		throw new InputError("tld must be one label, such as com or nl");
 	let s = v.trim().replace(/^\.+|\.+$/g, "").toLowerCase();
 	if (s.length === 0 || s.length > 63 || s.includes("."))
 		throw new InputError("tld must be one label, such as com or nl");
@@ -66,7 +70,7 @@ export function parseTld(v: unknown): string {
 
 function cell(s: string): string {
 	/* &amp; last, so that "&amp;lt;" stays "&lt;". */
-	return s.replace(/<[^>]*>/g, " ").replace(/&lt;/g, "<")
+	return stripTags(s, " ").replace(/&lt;/g, "<")
 	    .replace(/&gt;/g, ">").replace(/&quot;/g, "\"")
 	    .replace(/&#0*39;|&#x0*27;/gi, "'").replace(/&amp;/g, "&")
 	    .replace(/\s+/g, " ").trim();

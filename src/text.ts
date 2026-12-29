@@ -165,12 +165,21 @@ export function section(text: string, which: unknown): string {
 			break;
 		}
 	}
-	return lines.slice(start, end).join("\n").replace(/\s+$/, "") + "\n";
+	return lines.slice(start, end).join("\n").trimEnd() + "\n";
+}
+
+/*
+ * Takes the tags out of HTML. What follows the last ">" holds none, and
+ * is not looked at: a run of "<" there would be read again for each.
+ */
+export function stripTags(s: string, into = ""): string {
+	const end = s.lastIndexOf(">") + 1;
+	return s.slice(0, end).replace(/<[^>]*>/g, into) + s.slice(end);
 }
 
 /* Plain text from HTML: tags out, entities in, as little as that. */
 export function htmlText(s: string): string {
-	return s.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<")
+	return stripTags(s).replace(/&lt;/g, "<")
 	    .replace(/&gt;/g, ">").replace(/&quot;/g, "\"")
 	    .replace(/&#0*39;/g, "'").replace(/&nbsp;/g, " ")
 	    .replace(/&amp;/g, "&");

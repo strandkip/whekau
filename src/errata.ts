@@ -93,7 +93,9 @@ export function erratumRecords(file: string, n: number): Erratum[] {
 		last = i;
 		const end = i + 1 < starts.length ? starts[i + 1] :
 		    file.lastIndexOf("]");
-		const chunk = file.slice(starts[i], end).replace(/[\s,]*$/, "");
+		/* Without the comma and blanks before the next record. */
+		const chunk = file.slice(starts[i], end).trimEnd()
+		    .replace(/,$/, "").trimEnd();
 		let o: unknown;
 		try {
 			o = JSON.parse(chunk);
@@ -126,7 +128,7 @@ export function erratumRecords(file: string, n: number): Erratum[] {
 }
 
 function block(label: string, text: string): string {
-	const t = text.replace(/\r\n?/g, "\n").replace(/\s+$/, "");
+	const t = text.replace(/\r\n?/g, "\n").trimEnd();
 	if (t.trim() === "")
 		return "";
 	return `${label}:\n${t.split("\n").map((l) => `  ${l}`.trimEnd()).join("\n")}\n`;

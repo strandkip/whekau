@@ -93,11 +93,13 @@ function serversHtml(self: string): string {
 function limitsText(l: Limits | ConfigError): string[] {
 	const out = [`${REQUESTS_PER_MINUTE} requests a minute, ` +
 	    `${NITS_PER_MINUTE} idnits runs and ${DIFFS_PER_MINUTE} diffs a ` +
-	    "minute, per client address"];
+	    "minute, per client address (per /64 for IPv6)"];
 	if ("fetchesPerHour" in l)
 		out.push(`${l.fetchesPerHour.toLocaleString("en-GB")} requests ` +
 		    "an hour to the IETF's and IANA's servers, for the whole service, " +
-		    "with repeated requests answered from Cloudflare's cache");
+		    "with repeated requests answered from Cloudflare's cache; " +
+		    `at most ${l.fetchesPerClient.toLocaleString("en-GB")} of ` +
+		    "them for one client address, or one /64 of IPv6");
 	return out;
 }
 

@@ -20,9 +20,10 @@
  */
 
 /*
- * The service-wide budget of fetches from the IETF: one Durable
- * Object, one fixed hourly window, holding the hour and a count and
- * nothing else. Like idnits3.ts, this is the only file that imports its
+ * The budgets of fetches from the IETF and IANA: one Durable Object for
+ * the whole service and one for each client address, each a fixed hourly
+ * window, holding the hour and a count and nothing else. A client's
+ * forgets even that once its hour is over. Like idnits3.ts, this is the only file that imports its
  * runtime module, so the tests never load it.
  */
 
@@ -44,6 +45,28 @@ export class Budget extends DurableObject {
 			return false;
 		w.count += n;
 		await this.ctx.storage.put("window", w);
+		if (await this.ctx.storage.getAlarm() === null)
+			await this.ctx.storage.setAlarm((hour + 1) * 3600000);
 		return true;
+	}
+
+	/* Gives back n tokens that were not used, if their hour is not over. */
+	async give(n: number): Promise<void> {
+		const hour = Math.floor(Date.now() / 3600000);
+		const w = await this.ctx.storage.get<Window>("window");
+		if (w === undefined || w.hour !== hour)
+			return;
+		w.count = Math.max(0, w.count - n);
+		await this.ctx.storage.put("window", w);
+	}
+
+	/* The hour is over: keep nothing, unless a new one has begun. */
+	async alarm(): Promise<void> {
+		const hour = Math.floor(Date.now() / 3600000);
+		const w = await this.ctx.storage.get<Window>("window");
+		if (w !== undefined && w.hour >= hour)
+			await this.ctx.storage.setAlarm((w.hour + 1) * 3600000);
+		else
+			await this.ctx.storage.deleteAll();
 	}
 }

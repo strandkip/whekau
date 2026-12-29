@@ -23,6 +23,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { type Env, type Platform, handleRequest } from "../src/app.ts";
+import { clientKey } from "../src/client.ts";
 import { MAX_BODY } from "../src/limits.ts";
 import type { Engine } from "../src/nits.ts";
 import { NAME, World, call, draftWorld } from "./world.ts";
@@ -237,13 +238,76 @@ test("the hourly budget comes from the Durable Object", async () => {
 			get: () => ({ take: async (n: number, limit: number) => {
 				asks.push([n, limit]);
 				return false;
-			} }),
+			}, give: async () => {} }),
 		},
 	};
 	const out = await text(await handleRequest(post(call("ietf_doc",
 	    { name: `${NAME}-01` })), env, plat(draftWorld())));
-	assert.match(out[0], /as many requests to the IETF's and IANA's servers this hour/);
-	assert.deepEqual(asks, [[20, 50]]);
+	/* The client's share first, then the hour's. */
+	assert.deepEqual(asks, [[20, 2000]]);
+	assert.match(out[0], /share/);
+});
+
+/* The budgets as counter.ts keeps them, without the hours. */
+function budgets() {
+	const used = new Map<string, number>();
+	return { used, idFromName: (n: string) => n, get: (id: unknown) => ({
+		take: async (n: number, limit: number) => {
+			const c = used.get(id as string) ?? 0;
+			if (c + n > limit)
+				return false;
+			used.set(id as string, c + n);
+			return true;
+		},
+		give: async (n: number) => {
+			used.set(id as string, used.get(id as string)! - n);
+		},
+	}) };
+}
+
+test("one client cannot use up the hour for everyone", async () => {
+	const BUDGET = budgets();
+	const env: Env = { BUDGET, WHEKAU_CONFIG: { fetchesPerHour: 100,
+	    fetchesPerClient: 40 } };
+	BUDGET.used.set("client 192.0.2.1", 40);
+	const ask = (ip: string) => handleRequest(post(call("ietf_doc",
+	    { name: `${NAME}-01` }), { "cf-connecting-ip": ip }), env,
+	    plat(draftWorld())).then(text);
+	assert.match((await ask("192.0.2.1"))[0], /used its share, 40 an hour/);
+	assert.equal(BUDGET.used.get("global"), undefined);
+	assert.match((await ask("192.0.2.2"))[0], /Terminology/);
+	/* The service's own limit still holds, and costs the client nothing. */
+	BUDGET.used.set("global", 100);
+	assert.match((await ask("192.0.2.3"))[0], /as many requests/);
+	assert.equal(BUDGET.used.get("client 192.0.2.3"), 0);
+});
+
+test("only the fetches made are counted", async () => {
+	const BUDGET = budgets();
+	const w = draftWorld();
+	await handleRequest(post(call("ietf_doc", { name: `${NAME}-01` })),
+	    { BUDGET }, plat(w));
+	assert.ok(w.asked.length > 0 && w.asked.length < 20);
+	assert.equal(BUDGET.used.get("global"), w.asked.length);
+	assert.equal(BUDGET.used.get("client 192.0.2.1"), w.asked.length);
+});
+
+test("an IPv6 client is counted by its /64", async () => {
+	for (const [a, k] of [["2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"],
+	    ["2001:DB8:1:2::9", "2001:db8:1:2::/64"],
+	    ["2001:0db8:0001:0002::9", "2001:db8:1:2::/64"],
+	    ["2001:db8::1", "2001:db8:0:0::/64"], ["::1", "0:0:0:0::/64"],
+	    ["2001:db8:1:2::", "2001:db8:1:2::/64"],
+	    ["2001:db8:1:2::192.0.2.1", "2001:db8:1:2::/64"],
+	    ["2001:db8:1:2:3:4:192.0.2.1", "2001:db8:1:2::/64"],
+	    ["::ffff:192.0.2.1", "192.0.2.1"],
+	    ["192.0.2.1", "192.0.2.1"], [null, "unknown"]] as const)
+		assert.equal(clientKey(a), k);
+	const l = limiter(9);
+	for (const ip of ["2001:db8:1:2::1", "2001:db8:1:2:ffff::1"])
+		await handleRequest(post(call("ietf_doc", { name: "x" }),
+		    { "cf-connecting-ip": ip }), { LIMITER: l }, plat(new World()));
+	assert.deepEqual(l.keys, ["2001:db8:1:2::/64", "2001:db8:1:2::/64"]);
 });
 
 test("a broken configuration still serves the front page", async () => {

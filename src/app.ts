@@ -21,13 +21,14 @@
 
 /* HTTP routing, rate limiting and the request body limit. */
 
+import { clientKey } from "./client.ts";
 import { ConfigError, parseConfig } from "./config.ts";
 import { BATCH_MAX, DIFFS_PER_MINUTE, type Limits, MAX_BODY,
     NITS_PER_MINUTE } from "./limits.ts";
 import { VERSION, handleRpc } from "./mcp.ts";
 import type { Engine } from "./nits.ts";
 import { aboutHtml, aboutText, wantsHtml } from "./page.ts";
-import { type Cache, type FetchFn, Upstream } from "./upstream.ts";
+import { type Cache, type FetchFn, Upstream, UpstreamError } from "./upstream.ts";
 
 interface RateLimit {
 	/* delta is what the call counts as; 1 if it is left out. */
@@ -40,11 +41,13 @@ export interface Env {
 	LIMITER?: RateLimit;
 	NITS_LIMITER?: RateLimit;
 	DIFF_LIMITER?: RateLimit;
-	/* The service-wide hourly budget, a Durable Object (counter.ts). */
+	/* The hourly budgets, Durable Objects (counter.ts). */
 	BUDGET?: {
 		idFromName(name: string): unknown;
-		get(id: unknown): { take(n: number, limit: number):
-		    Promise<boolean> };
+		get(id: unknown): {
+			take(n: number, limit: number): Promise<boolean>;
+			give(n: number): Promise<void>;
+		};
 	};
 	/* The dashboard variable of limits (config.ts). */
 	WHEKAU_CONFIG?: unknown;
@@ -114,7 +117,7 @@ export async function handleRequest(req: Request, env: Env,
 		return new Response("method not allowed\n", { status: 405,
 		    headers: { allow: "POST" } });
 
-	const key = req.headers.get("cf-connecting-ip") ?? "unknown";
+	const key = clientKey(req.headers.get("cf-connecting-ip"));
 	const limited = async (delta: number): Promise<Response | null> => {
 		if (!env.LIMITER ||
 		    (await env.LIMITER.limit({ key, delta })).success)
@@ -158,14 +161,26 @@ export async function handleRequest(req: Request, env: Env,
 	}
 
 	const lim = limits instanceof ConfigError ? null : limits;
+	/* The client's own share first, then the whole service's. */
+	const budget = (name: string) => env.BUDGET!.get(
+	    env.BUDGET!.idFromName(name));
 	const take = async (n: number): Promise<boolean> => {
 		if (lim === null)
 			return false;
 		if (env.BUDGET === undefined)
 			return true;
-		return env.BUDGET.get(env.BUDGET.idFromName("global"))
-		    .take(n, lim.fetchesPerHour);
+		const own = budget(`client ${key}`);
+		if (!(await own.take(n, lim.fetchesPerClient)))
+			throw new UpstreamError("this client address has used its " +
+			    `share, ${lim.fetchesPerClient} an hour, of the ` +
+			    "requests whēkau makes to the IETF's and IANA's " +
+			    "servers; try again later");
+		if (await budget("global").take(n, lim.fetchesPerHour))
+			return true;
+		await own.give(n);
+		return false;
 	};
+	const ups: Upstream[] = [];
 	/*
 	 * At most one ietf_nits per request, so that a batch cannot
 	 * multiply idnits' lookups; then the per-client limits.
@@ -186,14 +201,27 @@ export async function handleRequest(req: Request, env: Env,
 			    "minute per client address; try again in a minute";
 		return null;
 	};
-	const out = await handleRpc(body, {
-		limits,
-		engine: p.engine,
-		admit,
-		upstream: () => new Upstream({ fetch: p.fetch, cache: p.cache,
-		    version: VERSION, timeoutMs: lim?.timeoutMs ?? 10000,
-		    admit: take }),
-	});
+	let out: unknown;
+	try {
+		out = await handleRpc(body, {
+			limits,
+			engine: p.engine,
+			admit,
+			upstream: () => {
+				const up = new Upstream({ fetch: p.fetch,
+				    cache: p.cache, version: VERSION,
+				    timeoutMs: lim?.timeoutMs ?? 10000, admit: take });
+				ups.push(up);
+				return up;
+			},
+		});
+	} finally {
+		/* Tokens are taken a chunk at a time: give back what is left. */
+		const left = ups.reduce((n, up) => n + up.unused(), 0);
+		if (left > 0 && env.BUDGET !== undefined)
+			await Promise.all([`client ${key}`, "global"].map((x) =>
+			    budget(x).give(left).catch(() => {})));
+	}
 	if (out === null)
 		return new Response(null, { status: 202 });
 	return json(out);

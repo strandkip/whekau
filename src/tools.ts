@@ -33,7 +33,7 @@ import { checkWindow, framed, htmlText, page, section,
     unpaginate } from "./text.ts";
 import { requirements } from "./requirements.ts";
 import { TTL, type Upstream, UpstreamError } from "./upstream.ts";
-import type { Limits } from "./limits.ts";
+import { type Limits, MAX_DOCUMENT } from "./limits.ts";
 
 export type Args = { [k: string]: unknown };
 
@@ -335,7 +335,7 @@ export async function groupTool(ctx: Ctx, a: Args): Promise<string> {
  */
 export function citedAnchors(doc: string): string[] {
 	const found = new Set<string>();
-	for (const m of doc.matchAll(/reference\.([A-Za-z0-9-]+)\.([^"'<>\s]+?)\.xml/g)) {
+	for (const m of doc.matchAll(/reference\.([A-Za-z0-9-]{1,64})\.([^"'<>\s]{1,200}?)\.xml/g)) {
 		const t = m[1];
 		const n = m[2];
 		if (t === "RFC" || t === "BCP" || t === "STD")
@@ -348,10 +348,13 @@ export function citedAnchors(doc: string): string[] {
 	for (const m of doc.matchAll(/bibxml3\/draft-([a-z0-9-]+)\.xml/g))
 		found.add(`I-D.${m[1]}`);
 	/* kramdown-rfc front matter. */
-	const fm = /^---\s*\n([\s\S]*?)\n---\s*\n/.exec(doc);
-	if (fm !== null) {
+	const lines = doc.startsWith("---") ? doc.split("\n") : [];
+	const rule = (l: string) => l.startsWith("---") && l.trimEnd() === "---";
+	const end = lines.length > 0 && rule(lines[0]) ?
+	    lines.findIndex((l, i) => i > 0 && rule(l)) : -1;
+	if (end > 0) {
 		let inRefs = false;
-		for (const line of fm[1].split("\n")) {
+		for (const line of lines.slice(1, end)) {
 			if (/^(normative|informative):\s*$/.test(line)) {
 				inRefs = true;
 				continue;
@@ -383,6 +386,9 @@ export async function bibxml(ctx: Ctx, a: Args): Promise<string> {
 			throw new InputError("give anchors or document, not both");
 		if (typeof a.document !== "string")
 			throw new InputError("document must be text");
+		if (new TextEncoder().encode(a.document).length > MAX_DOCUMENT)
+			throw new InputError("document is larger than " +
+			    `${MAX_DOCUMENT / 1024} KB`);
 		anchors = citedAnchors(a.document);
 		if (anchors.length === 0)
 			return "The document cites nothing that resolves through " +

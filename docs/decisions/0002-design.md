@@ -74,10 +74,14 @@ agent in a loop could make whēkau look like an attack on them.
   counted before the body is read, so a request that is then refused
   still counts as one. The rest are charged through the binding's
   `delta`, which allows a call while the count is below the limit, even
-  if `delta` takes it past.
+  if `delta` takes it past. An IPv6 client is counted by its /64, since
+  one host can have all of one (29 December 2026).
 - For the whole service: 5,000 fetches an hour from the IETF, counted
   in a Durable Object (`src/counter.ts`), taken 20 at a time so that
-  most fetches cost no round trip to it. An online `ietf_nits` takes
+  most fetches cost no round trip to it; what a request does not use is
+  given back. At most 2,000 of them may be for one client address,
+  counted the same way in an object of its own, so that no one client
+  can use up the hour for everyone (29 December 2026). An online `ietf_nits` takes
   100 at once for idnits3's own lookups.
 - Caching, with Workers' Cache API: a revision of a draft, an RFC,
   bibxml for an RFC or a pinned draft, and iddiff's output for a week;
@@ -91,7 +95,7 @@ The per-client limits are fixed when the Worker is deployed, so they
 live in `wrangler.jsonc` and `src/limits.ts`, and a test holds the two
 to agreeing. The rest can change without a deploy, through the
 dashboard variable `WHEKAU_CONFIG` (`src/config.ts`), as Joe asked: the
-hourly budget, idnits3's share of it, anchors per call, the fetch
+hourly budget, one client's share of it and idnits3's, anchors per call, the fetch
 timeout and the default piece of a document. A configuration that
 does not check stops every tool, with a message saying why, rather
 than running on limits nobody chose.
@@ -102,7 +106,9 @@ is reported as such rather than as an error of the IETF's.
 ## Nothing kept
 
 No Workers Logs, no Logpush, no tail consumers, no analytics on
-requests. The only state is the hourly counter (an hour and a number)
+requests. The only state is
+the hourly counters, one for the service and one for each client
+address, each an hour and a number and deleted when the hour is over,
 and the edge cache of public IETF documents, which expires as above.
 
 ## Not now
