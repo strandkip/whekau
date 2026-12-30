@@ -43,6 +43,8 @@ import { InputError, anchorUrl, checkAcronym, parseDoc } from
 import { citedAnchors, withAnchor } from "../src/tools.ts";
 import { section, unpaginate } from "../src/text.ts";
 import { BODY_00, draft } from "./world.ts";
+import { ImapError, Reader, decodeHeader, parseFetch, parseHeaders,
+    parseSearch } from "../src/imap.ts";
 
 const N = Number(process.env.WHEKAU_FUZZ ?? "300");
 
@@ -232,5 +234,46 @@ test("errata files and requirement texts never escape or hang", () => {
 		const r = requirements(t, rnd() < 0.5 ? undefined : ["must"]);
 		for (const x of r.items)
 			assert.ok(x.keywords.length > 0 && x.text.length > 0);
+	}
+});
+
+test("the IMAP reader and parsers throw only ImapError", async () => {
+	const bits = ["* ", "ESEARCH ", "(TAG \"w3\") ", "UID ", "COUNT ",
+	    "ALL ", "1:", "4294967295", ",", "0", "SEARCH", " 7", "FETCH (",
+	    "BODY[] ", "{3}\r\n", "{99999999}\r\n", "{2", "}", "\r\n", "\n",
+	    "abc", "=?utf-8?B?", "=?x?Q?=E9", "?=", "\u00ff", "\u0000",
+	    "Subject: ", "Archived-At: <", "\r\n ", ")"];
+	for (let i = 0; i < N; i++) {
+		let s = "";
+		const n = Math.floor(rnd() * 20);
+		for (let j = 0; j < n; j++)
+			s += bits[Math.floor(rnd() * bits.length)];
+		const bytes = Uint8Array.from(s, (c) => c.charCodeAt(0) & 0xff);
+		let fed = false;
+		const r = new Reader({
+			read: async () => {
+				if (fed)
+					return null;
+				fed = true;
+				return bytes;
+			},
+			write: async () => {},
+			close: async () => {},
+		});
+		const lines = [];
+		try {
+			for (let k = 0; k < 50; k++)
+				lines.push(await r.line());
+		} catch (e) {
+			assert.ok(e instanceof ImapError, `${JSON.stringify(s)}: ${e}`);
+		}
+		try {
+			parseSearch(lines, "w3", 5);
+		} catch (e) {
+			assert.ok(e instanceof ImapError, `${JSON.stringify(s)}: ${e}`);
+		}
+		parseFetch(lines);
+		parseHeaders(s);
+		decodeHeader(s);
 	}
 });

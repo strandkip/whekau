@@ -15,8 +15,8 @@ agents: `ietf_diff` (two revisions, or a draft and its RFC),
 agents: `ietf_history`, `ietf_group` (a working group and its documents),
 agents: `ietf_bibxml` (references for kramdown-rfc), `ietf_nits`
 agents: (idnits3, on a draft in the archive or one passed in),
-agents: `ietf_mail` (a list's month, or a message, from the mail
-agents: archive; no full-text search yet),
+agents: `ietf_mail` (a list's month, a message, or a search by
+agents: subject, sender or text, from the mail archive),
 agents: `iana_search` and `iana_registry` (IANA's protocol registries,
 agents: or the records for a codepoint in one), and `iana_tld` (a TLD's
 agents: record in the root zone database). Streamable

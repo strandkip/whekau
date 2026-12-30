@@ -39,8 +39,9 @@ import { type Engine, MODES, nits } from "./nits.ts";
 import { type Args, type Ctx, bibxml, diff, doc, groupTool,
     history } from "./tools.ts";
 import { type Upstream, UpstreamError } from "./upstream.ts";
+import type { Dial } from "./imap.ts";
 
-export const VERSION = "0.5.0";
+export const VERSION = "0.6.0";
 
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26",
     "2024-11-05"];
@@ -353,10 +354,15 @@ export const TOOLS = [
 		    "message, an archive URL or an ID with list, for one " +
 		    "message: its headers, its text as the archive decoded it, " +
 		    "attachments, and its thread. Give find_list to find lists " +
-		    "by name. There is no search of messages' text: the " +
-		    "archive's search is closed to robots. To find messages " +
-		    "by what they say, use your own web search, with site: " +
-		    "and the archive's address for the list, such as " +
+		    "by name. Give query with list to search the list " +
+		    "through the IETF's IMAP server: by subject (default) " +
+		    "or from over the whole list, or by text, the whole " +
+		    "message, over at most 92 days (the last 92 unless since " +
+		    "or before says otherwise), since a text search reads " +
+		    "every message in its period. Every word must match. " +
+		    "To find older discussion by what it says, search the " +
+		    "subject, or use your own web search, with site: and the " +
+		    "archive's address for the list, such as " +
 		    "site:mailarchive.ietf.org/arch/msg/dnsop/, and the " +
 		    "words; then give the links it finds of the form " +
 		    "https://mailarchive.ietf.org/arch/msg/LIST/ID/ as " +
@@ -384,6 +390,17 @@ export const TOOLS = [
 				find_list: { type: "string", description: "Words " +
 				    "that must all be in a list's name, instead of " +
 				    "list or message." },
+				query: { type: "string", description: "With list: " +
+				    "words to search for, all of which must match; " +
+				    "ASCII only." },
+				in: { type: "string", enum: ["subject", "from",
+				    "text"], description: "With query: subject " +
+				    "(default), from, or text, the whole message, " +
+				    "over at most 92 days." },
+				since: { type: "string", description: "With query: " +
+				    "the first day, YYYY-MM-DD." },
+				before: { type: "string", description: "With " +
+				    "query: the day after the last, YYYY-MM-DD." },
 				...page,
 			},
 			additionalProperties: false,
@@ -438,8 +455,10 @@ export interface CallContext {
 	upstream: () => Upstream;
 	limits: Limits | ConfigError;
 	engine: Engine | null;
+	/* The IMAP connection for ietf_mail's search. */
+	imap?: Dial;
 	/* Return an error message if this tool may not run now. */
-	admit?: (tool: string) => Promise<string | null>;
+	admit?: (tool: string, args: Args) => Promise<string | null>;
 }
 
 type Id = string | number | null;
@@ -505,13 +524,13 @@ async function callTool(params: unknown, cc: CallContext) {
 		    "not running tools until its maintainer fixes it: " +
 		    cc.limits.message);
 	if (cc.admit !== undefined) {
-		const refused = await cc.admit(tool.name);
+		const refused = await cc.admit(tool.name, args);
 		if (refused !== null)
 			return toolError(refused);
 	}
 	try {
 		const text = await RUN[tool.name]({ up: cc.upstream(),
-		    limits: cc.limits }, args, cc.engine);
+		    limits: cc.limits, imap: cc.imap }, args, cc.engine);
 		return { content: [{ type: "text", text }], isError: false };
 	} catch (e) {
 		if (e instanceof InputError || e instanceof UpstreamError ||

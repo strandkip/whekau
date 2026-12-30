@@ -23,10 +23,11 @@
 
 import { clientKey } from "./client.ts";
 import { ConfigError, parseConfig } from "./config.ts";
-import { BATCH_MAX, DIFFS_PER_MINUTE, type Limits, MAX_BODY,
+import { BATCH_MAX, DIFFS_PER_MINUTE, SEARCHES_PER_MINUTE, type Limits, MAX_BODY,
     NITS_PER_MINUTE } from "./limits.ts";
 import { VERSION, handleRpc } from "./mcp.ts";
 import type { Engine } from "./nits.ts";
+import type { Dial } from "./imap.ts";
 import { aboutHtml, aboutText, wantsHtml } from "./page.ts";
 import { type Cache, type FetchFn, Upstream, UpstreamError } from "./upstream.ts";
 
@@ -41,6 +42,7 @@ export interface Env {
 	LIMITER?: RateLimit;
 	NITS_LIMITER?: RateLimit;
 	DIFF_LIMITER?: RateLimit;
+	SEARCH_LIMITER?: RateLimit;
 	/* The hourly budgets, Durable Objects (counter.ts). */
 	BUDGET?: {
 		idFromName(name: string): unknown;
@@ -58,6 +60,8 @@ export interface Platform {
 	fetch: FetchFn;
 	cache?: Cache;
 	engine: Engine | null;
+	/* The IETF's IMAP server, for ietf_mail's search (socket.ts). */
+	imap?: Dial;
 }
 
 function json(body: unknown, status = 200, extra: HeadersInit = {}):
@@ -186,7 +190,8 @@ export async function handleRequest(req: Request, env: Env,
 	 * multiply idnits' lookups; then the per-client limits.
 	 */
 	let nitsSeen = 0;
-	const admit = async (tool: string): Promise<string | null> => {
+	const admit = async (tool: string, args: { [k: string]: unknown }):
+	    Promise<string | null> => {
 		if (tool === "ietf_nits") {
 			if (++nitsSeen > 1)
 				return "only one ietf_nits per request";
@@ -199,6 +204,12 @@ export async function handleRequest(req: Request, env: Env,
 		    !(await env.DIFF_LIMITER.limit({ key })).success)
 			return `diff rate limit exceeded: ${DIFFS_PER_MINUTE} a ` +
 			    "minute per client address; try again in a minute";
+		if (tool === "ietf_mail" && args.query !== undefined &&
+		    env.SEARCH_LIMITER &&
+		    !(await env.SEARCH_LIMITER.limit({ key })).success)
+			return "search rate limit exceeded: " +
+			    `${SEARCHES_PER_MINUTE} a minute per client address; ` +
+			    "try again in a minute";
 		return null;
 	};
 	let out: unknown;
@@ -206,6 +217,7 @@ export async function handleRequest(req: Request, env: Env,
 		out = await handleRpc(body, {
 			limits,
 			engine: p.engine,
+			imap: p.imap,
 			admit,
 			upstream: () => {
 				const up = new Upstream({ fetch: p.fetch,

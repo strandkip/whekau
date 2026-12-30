@@ -29,14 +29,14 @@ Its call was said to sound like mad laughter.
 | `ietf_nits` | The IETF's [idnits3](https://github.com/ietf-tools/idnits) on a draft in the archive, or on one passed in that has not been submitted yet. The older idnits 2, from author-tools, on request. |
 | `ietf_errata` | The errata reported against an RFC, from the RFC Editor: status, type, section, the original and corrected text, and notes. All but the rejected by default; by status or section on request. |
 | `ietf_ipr` | The IPR disclosures posted against a draft or an RFC, under every name it has had (the drafts it replaced, the draft an RFC came from): holder, patents and licensing declaration. |
-| `ietf_mail` | The IETF's mail archive: a list's month by thread or by date, filtered by words in subjects and authors; one message, decoded, with its attachments and thread; lists found by name. Not yet a search of messages' text. |
+| `ietf_mail` | The IETF's mail archive: a list's month by thread or by date, filtered by words in subjects and authors; one message, decoded, with its attachments and thread; lists found by name; and a search of a list, through the IETF's IMAP server, by subject or sender over the whole list, or by text over up to 92 days. |
 | `iana_search` | IANA's protocol registries found by words in their titles (`dnssec algorithm`, `edns option`), with the names `iana_registry` takes. |
 | `iana_registry` | An IANA registry as published now: references, registration rules, experts, notes and records. It can also find the records for a codepoint, by number (inside ranges too) or by name (`13`, `0x0d`, `HTTPS`, `MLDSA44`), in one registry or across a group. |
 | `iana_tld` | A TLD's record in IANA's root zone database: type, status, manager, contacts, name servers, DS records, dates, the registry's website and RDAP server. Or TLDs found by name, type, status or manager. |
 
 Everything comes from the IETF's and IANA's own public sources:
 Datatracker, the draft archive at www.ietf.org, the RFC Editor,
-bib.ietf.org, author-tools, the mail archive, www.iana.org and
+bib.ietf.org, author-tools, the mail archive and its IMAP server, www.iana.org and
 rdap.iana.org. Nothing
 else can be reached through it. The design and its reasons are in
 [docs/decisions/0002-design.md](docs/decisions/0002-design.md), and
@@ -46,12 +46,15 @@ for errata, IPR and requirements in
 [0006](docs/decisions/0006-root-zone-database.md), and for the mail
 archive in [0007](docs/decisions/0007-mail-archive.md).
 
-Not yet: searching the text of the mail archive. Its search page is
-closed to robots, and its search API needs a key from the IETF; 0007
-says more. Meanwhile, `ietf_mail`'s description tells agents to use
-their own web search, `site:mailarchive.ietf.org/arch/msg/dnsop/`
-and the words for dnsop, and to pass the message links it finds to
-`ietf_mail`.
+The mail archive's own search page is closed to robots, and its
+search API is for Datatracker alone, so `ietf_mail` searches through
+the IETF's anonymous IMAP server instead
+([0009](docs/decisions/0009-mail-search-over-imap.md)). That server
+reads every message for a search of their text, so a text search
+covers at most 92 days; subject and sender searches cover the whole
+list. For older discussion by what it says, `ietf_mail`'s description
+also suggests the agent's own web search,
+`site:mailarchive.ietf.org/arch/msg/dnsop/` and the words for dnsop.
 
 ## Using it
 

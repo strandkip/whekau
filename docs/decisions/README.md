@@ -14,3 +14,4 @@ why.
 | [0006](0006-root-zone-database.md) | IANA's root zone database | Accepted |
 | [0007](0007-mail-archive.md) | The mail archive, without its search | Accepted |
 | [0008](0008-errata-ipr-requirements.md) | Errata, IPR disclosures and requirements | Accepted |
+| [0009](0009-mail-search-over-imap.md) | Searching the mail archive through IMAP | Accepted |
