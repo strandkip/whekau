@@ -601,7 +601,7 @@ async function search(ctx: Ctx, a: Args): Promise<string> {
 	if (r.found.count === 0)
 		out.push(`No messages in ${list} with ${what}${period}.`);
 	else {
-		const rows = r.hits.sort((x, y) => y.uid - x.uid).map((h) => {
+		const rows = r.hits.map((h) => {
 			const id = archiveId(h.headers, list) ?? "-";
 			const t = Date.parse(h.headers.date ?? "");
 			const d = Number.isNaN(t) ? "?" : day(t);

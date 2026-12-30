@@ -24,7 +24,7 @@
  * imap.ietf.org (RFC 7017), since the archive's own search is closed
  * to robots and its search API is for Datatracker alone (decision
  * 0009). Only what a search needs: log in as anonymous, EXAMINE one
- * list's folder, UID SEARCH, fetch a few header fields of the newest
+ * list's folder, UID SORT, fetch a few header fields of the newest
  * matches, LOGOUT. The connection itself comes from socket.ts, the
  * only file that imports cloudflare:sockets, so the tests give a fake.
  *
@@ -174,6 +174,12 @@ export interface Search {
 const KEY: { [F in Field]: string } = { subject: "SUBJECT", from: "FROM",
     text: "TEXT" };
 
+/*
+ * UID SORT (RFC 5256), newest first by the server's own arrival date:
+ * UIDs are not in date order on every list (on dnsop, mail from 2018
+ * has higher UIDs than mail from 2021), and the arrival dates agree
+ * with the messages' own Date headers.
+ */
 export function searchCommand(s: Search): string {
 	const keys: string[] = [];
 	if (s.since !== undefined)
@@ -182,60 +188,26 @@ export function searchCommand(s: Search): string {
 		keys.push(`BEFORE ${imapDate(s.before)}`);
 	for (const w of s.words)
 		keys.push(`${KEY[s.field]} ${quote(w)}`);
-	return `UID SEARCH RETURN (COUNT ALL) CHARSET UTF-8 ${keys.join(" ")}`;
+	return `UID SORT (REVERSE ARRIVAL) UTF-8 ${keys.join(" ")}`;
 }
 
-/*
- * A sequence set (1:3,7,9:10) as numbers, newest last, keeping at most
- * the last max of them, so that a set of a million cannot be expanded.
- */
-export function lastOfSet(set: string, max: number): number[] {
-	const out: number[] = [];
-	const parts = set.split(",");
-	for (let p = parts.length - 1; p >= 0 && out.length < max; p--) {
-		const m = /^(\d{1,10})(?::(\d{1,10}))?$/.exec(parts[p]);
-		if (m === null)
-			throw new ImapError("the IMAP server sent a malformed UID set");
-		let a = Number(m[1]);
-		let b = m[2] === undefined ? a : Number(m[2]);
-		if (a > b)
-			[a, b] = [b, a];
-		if (a < 1 || b > 0xffffffff)
-			throw new ImapError("the IMAP server sent a malformed UID set");
-		for (let u = b; u >= a && out.length < max; u--)
-			out.push(u);
-	}
-	return out.sort((x, y) => x - y);
-}
-
-/* What UID SEARCH found: the count and the newest UIDs. */
+/* What the search found: the count and the newest UIDs, newest first. */
 export interface Found {
 	count: number;
 	uids: number[];
 }
 
-/* Reads an ESEARCH or SEARCH response for the command tagged tag. */
-export function parseSearch(lines: Line[], tag: string, max: number):
-    Found | null {
+/* Reads the SORT response, keeping the first max UIDs. */
+export function parseSort(lines: Line[], max: number): Found | null {
 	for (const l of lines) {
-		let m = /^\* ESEARCH(?: \(TAG "([^"]*)"\))?( UID)?(.*)$/i
-		    .exec(l.text);
-		if (m !== null) {
-			if (m[1] !== undefined && m[1] !== tag)
-				continue;
-			const c = /\bCOUNT (\d{1,10})\b/i.exec(m[3]);
-			const a = /\bALL ([0-9:,]{1,4000000})/i.exec(m[3]);
-			const count = c === null ? 0 : Number(c[1]);
-			const uids = a === null ? [] : lastOfSet(a[1], max);
-			return { count: Math.max(count, uids.length), uids };
-		}
-		m = /^\* SEARCH((?: \d{1,10})*) ?$/i.exec(l.text);
-		if (m !== null) {
-			const all = m[1].trim() === "" ? [] :
-			    m[1].trim().split(" ").map(Number);
-			return { count: all.length,
-			    uids: all.sort((x, y) => x - y).slice(-max) };
-		}
+		const m = /^\* SORT((?: \d{1,10})*) ?$/i.exec(l.text);
+		if (m === null)
+			continue;
+		const all = m[1].trim() === "" ? [] : m[1].trim().split(" ");
+		const uids = all.slice(0, max).map(Number);
+		if (uids.some((u) => u < 1 || u > 0xffffffff))
+			throw new ImapError("the IMAP server sent a malformed UID");
+		return { count: all.length, uids };
 	}
 	return null;
 }
@@ -385,15 +357,18 @@ export async function runSearch(w: Wire, s: Search):
 			throw new ImapError("no such list on the IMAP server");
 		throw e;
 	}
-	const { tag, lines } = await ses.command(searchCommand(s));
-	const found = parseSearch(lines, tag, s.newest);
+	const { lines } = await ses.command(searchCommand(s));
+	const found = parseSort(lines, s.newest);
 	if (found === null)
 		throw new ImapError("the IMAP server sent no search result");
 	let hits: Hit[] = [];
 	if (found.uids.length > 0) {
 		const r = await ses.command(`UID FETCH ${found.uids.join(",")} ` +
 		    `(UID BODY.PEEK[HEADER.FIELDS (${FIELDS.join(" ")})])`);
-		hits = parseFetch(r.lines);
+		/* In the order the search gave, newest first. */
+		const got = new Map(parseFetch(r.lines).map((h) => [h.uid, h]));
+		hits = found.uids.flatMap((u) => got.has(u) ?
+		    [got.get(u) as Hit] : []);
 	}
 	try {
 		await ses.command("LOGOUT");

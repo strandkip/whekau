@@ -27,7 +27,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { ImapError, MAX_RESPONSE, Reader, type Wire, archiveId,
-    decodeHeader, lastOfSet, parseHeaders, parseSearch, quote,
+    decodeHeader, parseHeaders, parseSort, quote,
     searchCommand } from "../src/imap.ts";
 import { mail } from "../src/mail.ts";
 import { InputError } from "../src/names.ts";
@@ -113,11 +113,13 @@ function server(o: { search?: string; examine?: string } = {}): FakeImap {
 			return o.examine ?? (cmd === "EXAMINE \"Shared Folders/testing\"" ?
 			    `* 3 EXISTS\r\n${tag} OK [READ-ONLY] done\r\n` :
 			    `${tag} NO Mailbox does not exist\r\n`);
-		if (cmd.startsWith("UID SEARCH "))
-			return o.search ?? `* ESEARCH (TAG "${tag}") UID COUNT 3 ` +
-			    `ALL 10,12,15\r\n${tag} OK SEARCH completed\r\n`;
+		if (cmd.startsWith("UID SORT "))
+			return o.search ?? `* SORT 12 15 10\r\n${tag} OK SORT ` +
+			    "completed\r\n";
 		if (cmd.startsWith("UID FETCH ")) {
-			const uids = cmd.split(" ")[2].split(",").map(Number);
+			/* In UID order, not the order asked for. */
+			const uids = cmd.split(" ")[2].split(",").map(Number)
+			    .sort((x, y) => x - y);
 			return uids.map((u, i) => `* ${i + 1} FETCH (UID ${u} ` +
 			    `BODY[HEADER.FIELDS (SUBJECT FROM)] ${lit(HEADERS[u])})\r\n`)
 			    .join("") + `${tag} OK FETCH completed\r\n`;
@@ -148,8 +150,8 @@ test("a subject search logs in, examines the list, and shows the newest first", 
 	assert.deepEqual(s.sent, [
 		"w1 LOGIN anonymous \"whekau\"",
 		"w2 EXAMINE \"Shared Folders/testing\"",
-		"w3 UID SEARCH RETURN (COUNT ALL) CHARSET UTF-8 SUBJECT \"plan\"",
-		"w4 UID FETCH 10,12,15 (UID BODY.PEEK[HEADER.FIELDS (SUBJECT " +
+		"w3 UID SORT (REVERSE ARRIVAL) UTF-8 SUBJECT \"plan\"",
+		"w4 UID FETCH 12,15,10 (UID BODY.PEEK[HEADER.FIELDS (SUBJECT " +
 		    "FROM DATE MESSAGE-ID ARCHIVED-AT)])",
 		"w5 LOGOUT",
 	]);
@@ -158,8 +160,8 @@ test("a subject search logs in, examines the list, and shows the newest first", 
 	assert.match(out, /3 messages in testing with the subject having "plan", newest first/);
 	const rows = out.split("\n").filter((l) => l.startsWith("  "));
 	assert.deepEqual(rows, [
-		"  -  ?  [Testing] Résumé  (c@example.com)",
 		"  Bbb2  2026-11-20  [Testing] Re: The plan — again  (B. Person)",
+		"  -  ?  [Testing] Résumé  (c@example.com)",
 		"  Aaa1  2026-11-02  [Testing] The plan  (A. Example)",
 	]);
 	assert.doesNotMatch(out, /covers 92 days/);
@@ -169,7 +171,7 @@ test("from and text searches, and the window a text search covers", async () => 
 	let s = server();
 	await mail(ctx(s), { list: "testing", query: "Example", in: "from",
 	    since: "2020-01-01" });
-	assert.equal(s.sent[2], "w3 UID SEARCH RETURN (COUNT ALL) CHARSET " +
+	assert.equal(s.sent[2], "w3 UID SORT (REVERSE ARRIVAL) " +
 	    "UTF-8 SINCE 1-Jan-2020 FROM \"Example\"");
 
 	s = server();
@@ -178,8 +180,8 @@ test("from and text searches, and the window a text search covers", async () => 
 	try {
 		const out = await mail(ctx(s, taken), { list: "testing",
 		    query: "the plan", in: "text" });
-		assert.equal(s.sent[2], "w3 UID SEARCH RETURN (COUNT ALL) " +
-		    "CHARSET UTF-8 SINCE 29-Sep-2026 TEXT \"the\" TEXT \"plan\"");
+		assert.equal(s.sent[2], "w3 UID SORT (REVERSE ARRIVAL) " +
+		    "UTF-8 SINCE 29-Sep-2026 TEXT \"the\" TEXT \"plan\"");
 		assert.match(out, /covers 92 days at most, here the last/);
 		assert.match(out, /, since 2026-09-29/);
 	} finally {
@@ -190,7 +192,7 @@ test("from and text searches, and the window a text search covers", async () => 
 	s = server();
 	await mail(ctx(s), { list: "testing", query: "plan", in: "text",
 	    since: "2019-03-01" });
-	assert.equal(s.sent[2], "w3 UID SEARCH RETURN (COUNT ALL) CHARSET " +
+	assert.equal(s.sent[2], "w3 UID SORT (REVERSE ARRIVAL) " +
 	    "UTF-8 SINCE 1-Mar-2019 BEFORE 1-Jun-2019 TEXT \"plan\"");
 
 	/* since recent enough that the window reaches today: no BEFORE. */
@@ -202,13 +204,13 @@ test("from and text searches, and the window a text search covers", async () => 
 	} finally {
 		mock.timers.reset();
 	}
-	assert.equal(s.sent[2], "w3 UID SEARCH RETURN (COUNT ALL) CHARSET " +
+	assert.equal(s.sent[2], "w3 UID SORT (REVERSE ARRIVAL) " +
 	    "UTF-8 SINCE 1-Oct-2026 TEXT \"plan\"");
 
 	s = server();
 	await mail(ctx(s), { list: "testing", query: "plan", in: "text",
 	    before: "2019-03-01" });
-	assert.equal(s.sent[2], "w3 UID SEARCH RETURN (COUNT ALL) CHARSET " +
+	assert.equal(s.sent[2], "w3 UID SORT (REVERSE ARRIVAL) " +
 	    "UTF-8 SINCE 29-Nov-2018 BEFORE 1-Mar-2019 TEXT \"plan\"");
 
 	await assert.rejects(mail(ctx(server()), { list: "testing",
@@ -248,7 +250,7 @@ test("no such list, no matches, and the server's errors", async () => {
 	    query: "x" }), (e) => e instanceof InputError &&
 	    /no list nosuch on the IETF's IMAP server/.test(e.message));
 
-	const none = server({ search: "* ESEARCH (TAG \"w3\") UID\r\n" +
+	const none = server({ search: "* SORT\r\n" +
 	    "w3 OK done\r\n" });
 	const out = await mail(ctx(none), { list: "testing", query: "zzz" });
 	assert.match(out, /No messages in testing with the subject having "zzz"\./);
@@ -317,21 +319,16 @@ test("the reader takes literals, split anywhere, and bounds what it holds", asyn
 	    e instanceof ImapError && /too long/.test(e.message));
 });
 
-test("UID sets, SEARCH and ESEARCH", () => {
-	assert.deepEqual(lastOfSet("1:3,7,9:10", 4), [3, 7, 9, 10]);
-	assert.deepEqual(lastOfSet("10:9", 5), [9, 10]);
-	assert.equal(lastOfSet("1:4294967295", 50).length, 50);
-	for (const bad of ["", "1:", "a", "0", "1:4294967296", "1,,2"])
-		assert.throws(() => lastOfSet(bad, 5), ImapError, bad);
+test("the SORT response", () => {
 	const L = (text: string) => ({ text, lits: [] });
-	assert.deepEqual(parseSearch([L("* SEARCH 5 3 9")], "w3", 2),
-	    { count: 3, uids: [5, 9] });
-	assert.deepEqual(parseSearch([L("* SEARCH")], "w3", 2),
-	    { count: 0, uids: [] });
-	assert.deepEqual(parseSearch([L("* ESEARCH (TAG \"w2\") UID COUNT 9"),
-	    L("* ESEARCH (TAG \"w3\") UID COUNT 403 ALL 21824,51280:51284")],
-	    "w3", 3), { count: 403, uids: [51282, 51283, 51284] });
-	assert.equal(parseSearch([L("* 3 EXISTS")], "w3", 3), null);
+	assert.deepEqual(parseSort([L("* 3 EXISTS"), L("* SORT 9 3 5")], 2),
+	    { count: 3, uids: [9, 3] });
+	assert.deepEqual(parseSort([L("* SORT")], 2), { count: 0, uids: [] });
+	assert.equal(parseSort([L("* SEARCH 1 2")], 2), null);
+	assert.throws(() => parseSort([L("* SORT 0 1")], 5), ImapError);
+	assert.throws(() => parseSort([L("* SORT 4294967296")], 5), ImapError);
+	assert.equal(parseSort([L(`* SORT ${"7 ".repeat(100000)}8`)], 50)
+	    ?.uids.length, 50);
 });
 
 test("quoting, dates, headers and the archive's ID", () => {
@@ -340,7 +337,7 @@ test("quoting, dates, headers and the archive's ID", () => {
 	assert.throws(() => quote("é"), ImapError);
 	assert.equal(searchCommand({ folder: "x", field: "subject",
 	    words: ["a"], since: "2026-01-05", before: "2026-12-31",
-	    newest: 5 }), "UID SEARCH RETURN (COUNT ALL) CHARSET UTF-8 " +
+	    newest: 5 }), "UID SORT (REVERSE ARRIVAL) UTF-8 " +
 	    "SINCE 5-Jan-2026 BEFORE 31-Dec-2026 SUBJECT \"a\"");
 	assert.deepEqual(parseHeaders("Subject: one\r\n two\r\nX-Other: no\r\n" +
 	    "subject: again\r\nArchived-At: <u>\r\n"), { subject: "one two",

@@ -44,7 +44,7 @@ import { citedAnchors, withAnchor } from "../src/tools.ts";
 import { section, unpaginate } from "../src/text.ts";
 import { BODY_00, draft } from "./world.ts";
 import { ImapError, Reader, decodeHeader, parseFetch, parseHeaders,
-    parseSearch } from "../src/imap.ts";
+    parseSort } from "../src/imap.ts";
 
 const N = Number(process.env.WHEKAU_FUZZ ?? "300");
 
@@ -238,7 +238,7 @@ test("errata files and requirement texts never escape or hang", () => {
 });
 
 test("the IMAP reader and parsers throw only ImapError", async () => {
-	const bits = ["* ", "ESEARCH ", "(TAG \"w3\") ", "UID ", "COUNT ",
+	const bits = ["* ", "SORT ", "ESEARCH ", "(TAG \"w3\") ", "UID ", "COUNT ",
 	    "ALL ", "1:", "4294967295", ",", "0", "SEARCH", " 7", "FETCH (",
 	    "BODY[] ", "{3}\r\n", "{99999999}\r\n", "{2", "}", "\r\n", "\n",
 	    "abc", "=?utf-8?B?", "=?x?Q?=E9", "?=", "\u00ff", "\u0000",
@@ -268,7 +268,7 @@ test("the IMAP reader and parsers throw only ImapError", async () => {
 			assert.ok(e instanceof ImapError, `${JSON.stringify(s)}: ${e}`);
 		}
 		try {
-			parseSearch(lines, "w3", 5);
+			parseSort(lines, 5);
 		} catch (e) {
 			assert.ok(e instanceof ImapError, `${JSON.stringify(s)}: ${e}`);
 		}

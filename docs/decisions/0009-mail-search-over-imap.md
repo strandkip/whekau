@@ -31,8 +31,11 @@ A test from a Mac on 30 December found:
 the subject (the default), the sender (`in: from`) or the whole message
 (`in: text`), with `since` and `before` as days. It connects to
 imap.ietf.org on port 993 over TLS, logs in as anonymous, EXAMINEs the
-list's folder, runs one UID SEARCH, fetches five header fields of the
-newest 50 matches, and logs out. Each match is shown with the archive's
+list's folder, runs one UID SORT (RFC 5256), newest first by the
+server's arrival date, fetches five header fields of the newest 50
+matches, and logs out. UIDs are not in date order on every list: on
+dnsop, mail from 2018 has higher UIDs than mail from 2021, while the
+arrival dates agree with the messages' Date headers. Each match is shown with the archive's
 ID, so that `message` reads it.
 
 - **Text searches cover at most 92 days** (`TEXT_WINDOW_DAYS`), the
@@ -49,7 +52,7 @@ ID, so that `message` reads it.
   from connecting to the last line; then the connection is closed.
 - **The client is small and hostile-minded.** `src/imap.ts` reads only
   what this needs, bounds each response at 4 MB and a session at 8 MB,
-  expands at most 50 UIDs from any set, and throws only `ImapError`,
+  keeps at most 50 UIDs from a result, and throws only `ImapError`,
   which the fuzz test holds it to. `src/socket.ts` is the only file
   that imports `cloudflare:sockets`, so the tests run on plain Node.js
   (0004) against a made-up server.
