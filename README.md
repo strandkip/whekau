@@ -63,7 +63,8 @@ your MCP client. In claude.ai that is under Settings, Connectors, Add
 custom connector. There is no authentication.
 
 The limits, per client address: 120 requests a minute, 6 `ietf_nits`
-and 6 `ietf_diff` calls a minute, and one `ietf_nits` in a request.
+calls, 6 `ietf_diff` calls and 6 `ietf_mail` searches a minute, and one
+`ietf_nits` in a request.
 A JSON-RPC batch may hold 20 messages, and each counts as a request.
 For the whole service: 5,000 fetches an hour from the IETF and IANA, so that
 whēkau stays a polite neighbour, at most 2,000 of them for one client

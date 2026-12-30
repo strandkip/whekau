@@ -193,6 +193,18 @@ test("from and text searches, and the window a text search covers", async () => 
 	assert.equal(s.sent[2], "w3 UID SEARCH RETURN (COUNT ALL) CHARSET " +
 	    "UTF-8 SINCE 1-Mar-2019 BEFORE 1-Jun-2019 TEXT \"plan\"");
 
+	/* since recent enough that the window reaches today: no BEFORE. */
+	s = server();
+	mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 30, 4) });
+	try {
+		await mail(ctx(s), { list: "testing", query: "plan", in: "text",
+		    since: "2026-10-01" });
+	} finally {
+		mock.timers.reset();
+	}
+	assert.equal(s.sent[2], "w3 UID SEARCH RETURN (COUNT ALL) CHARSET " +
+	    "UTF-8 SINCE 1-Oct-2026 TEXT \"plan\"");
+
 	s = server();
 	await mail(ctx(s), { list: "testing", query: "plan", in: "text",
 	    before: "2019-03-01" });
@@ -335,6 +347,7 @@ test("quoting, dates, headers and the archive's ID", () => {
 	    "archived-at": "<u>" });
 	assert.equal(decodeHeader("=?ISO-8859-1?Q?caf=E9?= =?utf-8?B?w6k=?="),
 	    "caféé");
+	assert.equal(decodeHeader("=?utf-8?Q?a?=\r\n =?utf-8?Q?b?= c"), "ab c");
 	assert.equal(decodeHeader("=?x-unknown?Q?abc?="), "=?x-unknown?Q?abc?=");
 	assert.equal(decodeHeader("=?utf-8?B?!!!?="), "=?utf-8?B?!!!?=");
 	assert.equal(decodeHeader("a\u0007b\u0000c"), "a b c");
