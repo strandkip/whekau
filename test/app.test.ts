@@ -229,6 +229,18 @@ test("ietf_diff has its own per-client limit", async () => {
 	assert.match(out[0], /diff rate limit exceeded: 6 a minute/);
 });
 
+test("ietf_mail's search has its own per-client limit", async () => {
+	const env: Env = { SEARCH_LIMITER: limiter(0) };
+	const w = new World();
+	const out = await text(await handleRequest(post(call("ietf_mail",
+	    { list: "dnsop", query: "x" })), env, plat(w)));
+	assert.match(out[0], /search rate limit exceeded: 6 a minute/);
+	/* Reading a month is not a search. */
+	const month = await handleRequest(post(call("ietf_mail",
+	    { find_list: "dns" })), env, plat(w));
+	assert.doesNotMatch((await text(month))[0], /search rate limit/);
+});
+
 test("the hourly budget comes from the Durable Object", async () => {
 	const asks: [number, number][] = [];
 	const env: Env = {

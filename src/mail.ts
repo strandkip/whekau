@@ -33,6 +33,9 @@ import { InputError } from "./names.ts";
 import { type Args, type Ctx, oneOf } from "./tools.ts";
 import { checkWindow, framed, page, stripTags } from "./text.ts";
 import { TTL, UpstreamError } from "./upstream.ts";
+import { FOLDER, type Field, ImapError, archiveId, decodeHeader,
+    runSearch } from "./imap.ts";
+import { TEXT_WINDOW_DAYS } from "./limits.ts";
 
 export const MAILARCH = "https://mailarchive.ietf.org";
 
@@ -307,7 +310,8 @@ const shapeChanged = "the mail archive's pages have changed shape, and " +
     "whēkau cannot read them any more";
 
 async function message(ctx: Ctx, a: Args): Promise<string> {
-	for (const k of ["month", "view", "match", "find_list"])
+	for (const k of ["month", "view", "match", "find_list", "query",
+	    "in", "since", "before"])
 		if (a[k] !== undefined)
 			throw new InputError(`${k} goes with list, not message`);
 	const w = checkWindow(a.offset, a.length, ctx.limits.pageLength,
@@ -361,7 +365,8 @@ function words(v: unknown, name: string): string[] {
 }
 
 async function lists(ctx: Ctx, a: Args): Promise<string> {
-	for (const k of ["month", "view", "match", "offset", "length"])
+	for (const k of ["month", "view", "match", "offset", "length",
+	    "query", "in", "since", "before"])
 		if (a[k] !== undefined)
 			throw new InputError(`${k} goes with list, not find_list`);
 	const want = words(a.find_list, "find_list");
@@ -466,12 +471,170 @@ async function month(ctx: Ctx, a: Args): Promise<string> {
 	    page(out.join("\n") + "\n", w.offset, w.length));
 }
 
+const DAY = 86400000;
+
+/* A day, YYYY-MM-DD, as milliseconds since the epoch. */
+export function parseDay(v: unknown, name: string): number {
+	const m = typeof v === "string" ?
+	    /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null;
+	const t = m === null ? NaN : Date.UTC(Number(m[1]), Number(m[2]) - 1,
+	    Number(m[3]));
+	if (m === null || Number.isNaN(t) ||
+	    new Date(t).toISOString().slice(0, 10) !== v || Number(m[1]) < 1980)
+		throw new InputError(`${name} must be a day, YYYY-MM-DD`);
+	return t;
+}
+
+const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/*
+ * The words of a search: printable ASCII, since the IMAP server is
+ * sent them as quoted strings, at most eight, and for text at least
+ * three characters each, as shorter ones match almost everything.
+ */
+export function queryWords(v: unknown, field: Field): string[] {
+	if (typeof v !== "string" || v.trim() === "" || v.length > 200)
+		throw new InputError("query must be some words to look for");
+	if (/[^\x20-\x7e]/.test(v))
+		throw new InputError("query can hold only ASCII letters, digits " +
+		    "and punctuation: the IMAP server's search is sent them as " +
+		    "they are");
+	const w = v.trim().split(/\s+/);
+	if (w.length > 8)
+		throw new InputError("query can have at most eight words");
+	if (field === "text" && w.some((x) => x.length < 3))
+		throw new InputError("each word of a text search needs at " +
+		    "least three characters");
+	return w;
+}
+
+/* The period a search covers: since and before as days, either unset. */
+export function searchWindow(a: Args, field: Field, now = Date.now()):
+    { since?: number; before?: number } {
+	let since = a.since !== undefined ? parseDay(a.since, "since") :
+	    undefined;
+	let before = a.before !== undefined ? parseDay(a.before, "before") :
+	    undefined;
+	if (since !== undefined && before !== undefined && since >= before)
+		throw new InputError("since must be before before");
+	if (field !== "text")
+		return { since, before };
+	const span = TEXT_WINDOW_DAYS * DAY;
+	if (since === undefined && before === undefined)
+		since = Math.floor(now / DAY) * DAY - span;
+	else if (since === undefined)
+		since = (before as number) - span;
+	else if (before === undefined && since + span <= now)
+		before = since + span;
+	if (before !== undefined && before - (since as number) > span)
+		throw new InputError(`a text search can cover at most ` +
+		    `${TEXT_WINDOW_DAYS} days; give since and before closer ` +
+		    "together, or search the subject or from");
+	return { since, before };
+}
+
+/* The time one search may take, from connecting to the last line. */
+export const SEARCH_TIMEOUT_MS = 30000;
+
+/* The matches shown, newest first. */
+export const SEARCH_SHOWN = 50;
+
+/* What a search takes from the hourly budgets: text is the costly one. */
+export const SEARCH_COST: { [F in Field]: number } = { subject: 1,
+    from: 1, text: 5 };
+
+async function search(ctx: Ctx, a: Args): Promise<string> {
+	for (const k of ["month", "view", "match", "message", "find_list"])
+		if (a[k] !== undefined)
+			throw new InputError(`${k} does not go with query`);
+	const list = parseList(a.list);
+	const field = oneOf(a.in, "in", ["subject", "from", "text"] as const,
+	    "subject");
+	const words = queryWords(a.query, field);
+	const win = searchWindow(a, field);
+	const w = checkWindow(a.offset, a.length, ctx.limits.pageLength,
+	    ctx.limits.pageLength * 5);
+	if (ctx.imap === undefined)
+		throw new UpstreamError("searching is not available here");
+	await ctx.up.reserve(SEARCH_COST[field]);
+	const s = { folder: FOLDER + list, field, words, newest: SEARCH_SHOWN,
+	    since: win.since !== undefined ? day(win.since) : undefined,
+	    before: win.before !== undefined ? day(win.before) : undefined };
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let wire: Awaited<ReturnType<NonNullable<Ctx["imap"]>>> | undefined;
+	let r: Awaited<ReturnType<typeof runSearch>>;
+	try {
+		const late = new Promise<never>((_, no) => {
+			timer = setTimeout(() => no(new UpstreamError(
+			    `the search took longer than ${SEARCH_TIMEOUT_MS / 1000} ` +
+			    "seconds; give a shorter period" + (field === "text" ?
+			    "" : ", or search the subject or from"))),
+			    SEARCH_TIMEOUT_MS);
+		});
+		r = await Promise.race([(async () => {
+			wire = await (ctx.imap as NonNullable<Ctx["imap"]>)();
+			return runSearch(wire, s);
+		})(), late]);
+	} catch (e) {
+		if (e instanceof ImapError) {
+			if (/no such list/.test(e.message))
+				throw new InputError(`there is no list ${list} on the ` +
+				    "IETF's IMAP server");
+			throw new UpstreamError(`searching failed: ${e.message}`);
+		}
+		if (e instanceof UpstreamError)
+			throw e;
+		throw new UpstreamError("whēkau could not reach the IETF's IMAP " +
+		    "server");
+	} finally {
+		clearTimeout(timer);
+		void (wire as { close(): Promise<void> } | undefined)?.close()
+		    .catch(() => {});
+	}
+	const what = `${field === "text" ? "the text" : `the ${field}`} ` +
+	    `having ${words.map((x) => `"${x}"`).join(" and ")}`;
+	const period = s.since !== undefined && s.before !== undefined ?
+	    `, from ${s.since} to before ${s.before}` : s.since !== undefined ?
+	    `, since ${s.since}` : s.before !== undefined ?
+	    `, before ${s.before}` : "";
+	const out: string[] = [];
+	if (r.found.count === 0)
+		out.push(`No messages in ${list} with ${what}${period}.`);
+	else {
+		const rows = r.hits.map((h) => {
+			const id = archiveId(h.headers, list) ?? "-";
+			const t = Date.parse(h.headers.date ?? "");
+			const d = Number.isNaN(t) ? "?" : day(t);
+			const subj = decodeHeader(h.headers.subject ?? "");
+			const from = decodeHeader(h.headers.from ?? "")
+			    .replace(/\s*<[^>]*>\s*$/, "").replace(/^"(.*)"$/, "$1");
+			return `  ${id}  ${d}  ${subj}  (${from})`;
+		});
+		out.push(`${r.found.count} messages in ${list} with ${what}` +
+		    `${period}` + (r.found.count > rows.length ? `; the newest ` +
+		    `${rows.length}` : "") + ", newest first, as ID, date, " +
+		    "subject and author.", `To read one, give its ID as message ` +
+		    `with list ${list}.`, "", ...rows);
+	}
+	if (field === "text" && a.since === undefined && a.before === undefined)
+		out.push("", `A text search covers ${TEXT_WINDOW_DAYS} days at ` +
+		    "most, here the last; give since or before for another " +
+		    "period. Subject and from searches cover the whole list.");
+	return framed(`Search of ${list}`,
+	    page(out.join("\n") + "\n", w.offset, w.length));
+}
+
 /* ietf_mail */
 export async function mail(ctx: Ctx, a: Args): Promise<string> {
 	const modes = ["message", "list", "find_list"]
 	    .filter((k) => a[k] !== undefined);
 	if (a.message !== undefined)
 		return message(ctx, a);
+	if (a.query !== undefined)
+		return search(ctx, a);
+	for (const k of ["in", "since", "before"])
+		if (a[k] !== undefined)
+			throw new InputError(`${k} goes with query`);
 	if (modes.length !== 1)
 		throw new InputError("give list, for a month of its messages; " +
 		    "message, for one message; or find_list, to find lists");

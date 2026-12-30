@@ -45,6 +45,15 @@ export const NITS_PER_MINUTE = 6;
 /* ietf_diff calls per client address, per minute (DIFF_LIMITER). */
 export const DIFFS_PER_MINUTE = 6;
 
+/* ietf_mail searches per client address, per minute (SEARCH_LIMITER). */
+export const SEARCHES_PER_MINUTE = 6;
+
+/*
+ * The longest period a search of messages' text may cover, in days:
+ * the IMAP server reads every message in it, about a millisecond each.
+ */
+export const TEXT_WINDOW_DAYS = 92;
+
 /* The largest request body, which is mostly a document for ietf_nits. */
 export const MAX_BODY = 1536 * 1024;
 

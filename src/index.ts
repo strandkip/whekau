@@ -23,6 +23,7 @@
 
 import { type Env, handleRequest } from "./app.ts";
 import { idnits3 } from "./idnits3.ts";
+import { dialImap } from "./socket.ts";
 
 export { Budget } from "./counter.ts";
 
@@ -35,6 +36,7 @@ export default {
 				put: (k, r) => caches.default.put(k, r),
 			},
 			engine: idnits3,
+			imap: dialImap,
 		});
 	},
 } satisfies ExportedHandler<Env>;

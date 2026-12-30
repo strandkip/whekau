@@ -31,7 +31,7 @@
  */
 
 import type { ConfigError } from "./config.ts";
-import { DIFFS_PER_MINUTE, type Limits, NITS_PER_MINUTE,
+import { DIFFS_PER_MINUTE, type Limits, NITS_PER_MINUTE, SEARCHES_PER_MINUTE,
     REQUESTS_PER_MINUTE } from "./limits.ts";
 
 const SOURCE = "https://github.com/strandkip/whekau";
@@ -57,7 +57,8 @@ const TOOLS: [string, string][] = [
 	["ietf_ipr", "the IPR disclosures posted against a draft or an " +
 	    "RFC, under every name it has had"],
 	["ietf_mail", "the IETF's mail archive: a list's month by thread or " +
-	    "by date, and messages, decoded, with their threads"],
+	    "by date, messages, decoded, with their threads, and searches " +
+	    "of a list by subject, sender or text"],
 	["iana_search", "IANA's protocol registries, found by words in " +
 	    "their titles"],
 	["iana_registry", "an IANA registry as published now, or the " +
@@ -92,7 +93,8 @@ function serversHtml(self: string): string {
 
 function limitsText(l: Limits | ConfigError): string[] {
 	const out = [`${REQUESTS_PER_MINUTE} requests a minute, ` +
-	    `${NITS_PER_MINUTE} idnits runs and ${DIFFS_PER_MINUTE} diffs a ` +
+	    `${NITS_PER_MINUTE} idnits runs, ${DIFFS_PER_MINUTE} diffs and ` +
+	    `${SEARCHES_PER_MINUTE} mail searches a ` +
 	    "minute, per client address (per /64 for IPv6)"];
 	if ("fetchesPerHour" in l)
 		out.push(`${l.fetchesPerHour.toLocaleString("en-GB")} requests ` +
@@ -105,7 +107,7 @@ function limitsText(l: Limits | ConfigError): string[] {
 
 const SOURCES = "It reads datatracker.ietf.org, www.ietf.org, " +
     "www.rfc-editor.org, bib.ietf.org, author-tools.ietf.org, " +
-    "mailarchive.ietf.org, " +
+    "mailarchive.ietf.org, imap.ietf.org (for searches), " +
     "www.iana.org and rdap.iana.org, and " +
     "says in each request that it is whēkau and where its source is. " +
     "It is not run by the IETF or IANA.";

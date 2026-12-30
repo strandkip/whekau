@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ConfigError, parseConfig } from "../src/config.ts";
 import { DEFAULT_LIMITS, DIFFS_PER_MINUTE, LIMIT_BOUNDS, NITS_PER_MINUTE,
-    REQUESTS_PER_MINUTE } from "../src/limits.ts";
+    REQUESTS_PER_MINUTE, SEARCHES_PER_MINUTE } from "../src/limits.ts";
 
 test("no configuration means the defaults", () => {
 	for (const v of [undefined, null, ""])
@@ -66,7 +66,8 @@ test("wrangler.jsonc agrees with limits.ts", () => {
 		limits: { subrequests: number };
 	};
 	const want: { [k: string]: number } = { LIMITER: REQUESTS_PER_MINUTE,
-	    NITS_LIMITER: NITS_PER_MINUTE, DIFF_LIMITER: DIFFS_PER_MINUTE };
+	    NITS_LIMITER: NITS_PER_MINUTE, DIFF_LIMITER: DIFFS_PER_MINUTE,
+	    SEARCH_LIMITER: SEARCHES_PER_MINUTE };
 	assert.deepEqual(cfg.ratelimits.map((r) => r.name).sort(),
 	    Object.keys(want).sort());
 	for (const r of cfg.ratelimits) {

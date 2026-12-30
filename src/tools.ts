@@ -34,12 +34,15 @@ import { checkWindow, framed, htmlText, page, section,
 import { requirements } from "./requirements.ts";
 import { TTL, type Upstream, UpstreamError } from "./upstream.ts";
 import { type Limits, MAX_DOCUMENT } from "./limits.ts";
+import type { Dial } from "./imap.ts";
 
 export type Args = { [k: string]: unknown };
 
 export interface Ctx {
 	up: Upstream;
 	limits: Limits;
+	/* The IMAP connection for ietf_mail's search; absent in most tests. */
+	imap?: Dial;
 }
 
 export function oneOf<T extends string>(v: unknown, name: string,

@@ -41,6 +41,12 @@
 			"name": "DIFF_LIMITER",
 			"namespace_id": "1063",
 			"simple": { "limit": 6, "period": 60 }
+		},
+		// ietf_mail searches: SEARCHES_PER_MINUTE.
+		{
+			"name": "SEARCH_LIMITER",
+			"namespace_id": "1064",
+			"simple": { "limit": 6, "period": 60 }
 		}
 	],
 	// The hourly budgets of fetches from the IETF and IANA: one counter

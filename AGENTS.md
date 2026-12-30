@@ -33,6 +33,9 @@ them.
   `src/xml.ts`: the small XML reader they use. `src/tld.ts`:
   `iana_tld`, from rdap.iana.org and the root zone database's index
   (decision 0006).
+- `src/imap.ts`: the IMAP client for `ietf_mail`'s search, and
+  `src/socket.ts`, the only file that imports `cloudflare:sockets`,
+  its connection to imap.ietf.org, so the tests never load it.
 - `src/mail.ts`: `ietf_mail`, the mail archive's static indexes and
   message pages (decision 0007).
 - `src/errata.ts`: `ietf_errata`, from the RFC Editor's errata.json,
@@ -58,7 +61,9 @@ them.
 ## Rules learnt so far
 
 - Every fetch goes through `Upstream`, to the six IETF hosts,
-  www.iana.org and rdap.iana.org alone. On mailarchive.ietf.org,
+  www.iana.org and rdap.iana.org alone. The one other way out is
+  `ietf_mail`'s IMAP search, to imap.ietf.org alone, which takes from
+  the same hourly budget. On mailarchive.ietf.org,
   `checkUrl` allows only the pages robots.txt leaves open.
   Nothing a client sends becomes a host or a path of its own: names
   are checked against patterns first. Keep it that way, so that
@@ -75,7 +80,10 @@ them.
   bot protection. The mail archive's search is closed to robots
   (robots.txt and a Cloudflare challenge), so `ietf_mail` reads only
   the static indexes and message pages (Joe, 16 and 27 December 2026).
-  Its search API needs an IETF-issued key, which Joe is asking for.
+  Its search API is for Datatracker alone (Joe, 30 December 2026), so
+  `query` searches through the IETF's anonymous IMAP server
+  (decision 0009). A text search there reads every message in its
+  period: keep it to `TEXT_WINDOW_DAYS`.
 - `/NAME/NN/doc.json` on Datatracker returns the latest revision
   whatever NN is; take revisions from `rev_history`, which also lists
   replaced drafts and the RFC. The API refuses ordering documents or
