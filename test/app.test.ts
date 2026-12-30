@@ -77,6 +77,7 @@ test("the front page, for people and for programs", async () => {
 	assert.match(h, /<link rel="icon" href="\/favicon.svg"/);
 	assert.match(h, /<a href="https:\/\/korimako.mcp.strandkip.nl\/">korimako<\/a>/);
 	assert.match(h, /<strong>whēkau<\/strong> \(this one\)/);
+	assert.match(h, /<a href="https:\/\/tieke\.mcp\.strandkip\.nl\/">tīeke<\/a>: DNS mailing lists, for agents<\/li>/);
 	assert.doesNotMatch(h, /href="https:\/\/whekau\.|<strong>korimako/);
 	assert.match(h, /<div class="tool">\n<h3><code>iana_tld<\/code>/);
 	assert.doesNotMatch(h, /<script/i);
