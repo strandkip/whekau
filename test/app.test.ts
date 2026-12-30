@@ -60,6 +60,7 @@ test("the front page, for people and for programs", async () => {
 	assert.match(t, /POST https:\/\/whekau\.test\/mcp/);
 	assert.match(t, /github\.com\/strandkip\/whekau\/issues/);
 	assert.match(t, /korimako: DNS for agents.*\n    https:\/\/korimako\.mcp\.strandkip\.nl\/mcp/);
+	assert.match(t, /tīeke: DNS mailing lists, for agents\n    https:\/\/tieke\.mcp\.strandkip\.nl\/mcp/);
 	assert.match(t, /whēkau \(this one\)/);
 	assert.match(t, /^The IETF, for agents\./m);
 	assert.doesNotMatch(t, /korimako \(this one\)/);
@@ -77,6 +78,7 @@ test("the front page, for people and for programs", async () => {
 	assert.match(h, /<link rel="icon" href="\/favicon.svg"/);
 	assert.match(h, /<a href="https:\/\/korimako.mcp.strandkip.nl\/">korimako<\/a>/);
 	assert.match(h, /<strong>whēkau<\/strong> \(this one\)/);
+	assert.match(h, /<a href="https:\/\/tieke\.mcp\.strandkip\.nl\/">tīeke<\/a>: DNS mailing lists, for agents<\/li>/);
 	assert.doesNotMatch(h, /href="https:\/\/whekau\.|<strong>korimako/);
 	assert.match(h, /<div class="tool">\n<h3><code>iana_tld<\/code>/);
 	assert.doesNotMatch(h, /<script/i);
