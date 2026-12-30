@@ -15,7 +15,8 @@ connector is reached from outside the sandbox, so whēkau can ask the
 IETF on their behalf and hand back text an agent can use.
 
 The whēkau, or laughing owl, was a New Zealand owl, last seen in 1914.
-Its call was said to sound like mad laughter.
+Its call was said to sound like mad laughter. Owls are thought wise, and
+reading Internet-Drafts goes better with a laugh.
 
 ## What it does
 

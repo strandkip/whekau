@@ -41,7 +41,7 @@ import { type Args, type Ctx, bibxml, diff, doc, groupTool,
 import { type Upstream, UpstreamError } from "./upstream.ts";
 import type { Dial } from "./imap.ts";
 
-export const VERSION = "0.6.0";
+export const VERSION = "0.6.1";
 
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26",
     "2024-11-05"];

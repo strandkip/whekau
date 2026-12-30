@@ -285,7 +285,8 @@ ${serversHtml("whēkau")}
 
 <footer>
 <p>whēkau ${esc(version)}. The whēkau, or laughing owl, was a New Zealand
-bird, last seen in 1914.</p>
+bird, last seen in 1914. Owls are thought wise, and reading Internet-Drafts
+goes better with a laugh.</p>
 <p>Written mostly by AI coding agents, with a human herding them.
 <a href="${SOURCE}">Source, ISC licence and the AI-assistance
 disclosure</a>. A Strandkip Robot Herding project; the Strandkip
