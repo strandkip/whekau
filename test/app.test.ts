@@ -60,6 +60,7 @@ test("the front page, for people and for programs", async () => {
 	assert.match(t, /POST https:\/\/whekau\.test\/mcp/);
 	assert.match(t, /github\.com\/strandkip\/whekau\/issues/);
 	assert.match(t, /korimako: DNS for agents.*\n    https:\/\/korimako\.mcp\.strandkip\.nl\/mcp/);
+	assert.match(t, /tīeke: DNS mailing lists, for agents\n    https:\/\/tieke\.mcp\.strandkip\.nl\/mcp/);
 	assert.match(t, /whēkau \(this one\)/);
 	assert.match(t, /^The IETF, for agents\./m);
 	assert.doesNotMatch(t, /korimako \(this one\)/);
